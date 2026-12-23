@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Jarvis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Sora:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8f0fa;--bg2:#d3e3f6;--glass:rgba(255,255,255,.66);--line:rgba(10,50,110,.22);--ink:#0a1630;--muted:#4a5f80;
+ --cy:#006fc2;--gold:#a85a00;--ok:#0a7f50;--bad:#b8243a;--on:#fff;--grid:rgba(10,60,140,.07);--glow:rgba(0,111,194,.3);
+ --body:"Sora","Segoe UI",system-ui,sans-serif;--wide:"Michroma","Segoe UI",system-ui,sans-serif;--c:10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#050816;--bg2:#0d1636;--glass:rgba(16,26,62,.58);--line:rgba(110,190,255,.24);--ink:#e6f1ff;--muted:#8fa6ca;--cy:#5fe3ff;--gold:#ffb347;--ok:#52e0a0;--bad:#ff6b81;--on:#031018;--grid:rgba(110,190,255,.06);--glow:rgba(95,227,255,.45)}}
+:root[data-theme="dark"]{--bg:#050816;--bg2:#0d1636;--glass:rgba(16,26,62,.58);--line:rgba(110,190,255,.24);--ink:#e6f1ff;--muted:#8fa6ca;--cy:#5fe3ff;--gold:#ffb347;--ok:#52e0a0;--bad:#ff6b81;--on:#031018;--grid:rgba(110,190,255,.06);--glow:rgba(95,227,255,.45)}
+*{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+body{font:14.5px/1.55 var(--body);color:var(--ink);display:flex;flex-direction:column;
+ background:radial-gradient(1100px 560px at 15% -10%,var(--bg2),transparent 62%),linear-gradient(var(--grid) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/44px 44px,var(--bg)}
+.cut{clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--glass);backdrop-filter:blur(12px)}
+header h1{margin:0;font:400 19px var(--wide);letter-spacing:.14em}
+header .who{color:var(--muted);flex:1;min-width:0}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted)}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.pill.ok{color:var(--ok)}.pill.warn{color:var(--gold)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(320px,5fr) minmax(360px,6fr)}
+section{min-height:0;display:flex;flex-direction:column}
+.chat{border-right:1px solid var(--line)}
+.core{position:relative;height:236px;color:var(--cy);transition:color .6s}
+.core[data-state=alert]{color:var(--gold)}
+.core svg{position:absolute;left:50%;top:50%;width:128px;height:128px;margin:-70px 0 0 -64px;overflow:visible;filter:drop-shadow(0 0 16px var(--glow))}.core canvas{position:absolute;inset:0;width:100%;height:100%}
+.core .rg{fill:none;stroke:currentColor}
+.r1{animation:spin 44s linear infinite;transform-origin:60px 60px}
+.r2{animation:spin 26s linear infinite reverse;transform-origin:60px 60px}
+.nuc{animation:breathe 4.6s ease-in-out infinite;transform-origin:60px 60px}
+[data-state=think] .r1{animation-duration:5s}[data-state=think] .r2{animation-duration:3.2s}[data-state=think] .nuc{animation-duration:.9s}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{50%{transform:scale(1.14);opacity:.8}}
+.core[data-state=locked]{color:var(--muted)}.core[data-state=locked] .nuc{animation-duration:14s}
+.state{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:13px;color:var(--muted)}
+.modes{display:flex;gap:4px}
+.modes button,.only-voice{padding:5px 12px;font-size:12.5px;clip-path:none;background:none;border:1px solid var(--line);color:var(--muted)}
+.modes button[aria-pressed=true]{color:var(--ink);border-color:var(--cy);box-shadow:0 0 16px -4px var(--glow)}
+.only-voice{display:none}#drawerClose{margin-left:auto}
+body[data-mode=holo] main{perspective:1500px}
+body[data-mode=holo] .chat,body[data-mode=holo] .side{transform:rotateY(calc(var(--mx,0)*2.2deg)) rotateX(calc(var(--my,0)*-1.6deg));transition:transform .15s ease-out;background:color-mix(in srgb,var(--cy) 4%,transparent)}
+body[data-mode=holo]{background-position:0 0,calc(var(--mx,0)*-12px) calc(var(--my,0)*-12px),calc(var(--mx,0)*-12px) calc(var(--my,0)*-12px),0 0}
+body[data-mode=holo]::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;background:repeating-linear-gradient(transparent 0 3px,color-mix(in srgb,var(--cy) 5%,transparent) 3px 4px)}
+body[data-mode=holo] .core svg,body[data-mode=voice] .core svg{display:none}
+body[data-mode=voice] .only-voice{display:inline-block}
+body[data-mode=voice] main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr)}
+body[data-mode=voice] .chat{border-right:0}
+body[data-mode=voice] .core{flex:1;height:auto;min-height:220px}
+body[data-mode=voice] .state{font-size:15px;bottom:12px}
+body[data-mode=voice] .log{flex:0 0 auto;max-height:36vh;align-items:center;text-align:center}
+body[data-mode=voice] .log .msg{max-width:min(68ch,94%);font-size:19px;background:none;border:0}
+body[data-mode=voice] .log .msg:not(:nth-last-child(-n+2)){display:none}
+body[data-mode=voice] .side{position:fixed;top:0;right:0;bottom:0;width:min(430px,94vw);z-index:12;background:var(--bg);border-left:1px solid var(--line);transform:translateX(104%);transition:transform .35s ease}
+body[data-mode=voice].drawer .side{transform:none}
+.log{flex:1;overflow-y:auto;padding:12px 24px 18px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:90%;padding:10px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;border:1px solid var(--cy);background:color-mix(in srgb,var(--cy) 15%,transparent)}
+.msg.ai{align-self:flex-start;border-left:2px solid var(--cy);background:var(--glass)}
+.msg.err{align-self:flex-start;color:var(--bad);border:1px solid var(--bad)}
+.empty{color:var(--muted);margin:auto;max-width:36ch;text-align:center}
+.composer{display:flex;gap:10px;align-items:flex-end;padding:14px 24px;border-top:1px solid var(--line);background:var(--glass)}
+textarea,input[type=text]{font:inherit;color:var(--ink);background:color-mix(in srgb,var(--bg) 70%,transparent);border:1px solid var(--line);padding:10px 12px;width:100%}
+textarea{resize:none}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--glass);color:var(--ink);padding:9px 16px;cursor:pointer;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+button.primary{background:var(--cy);border-color:var(--cy);color:var(--on)}
+button.go{background:var(--ok);border-color:var(--ok);color:var(--on)}
+button.stop{color:var(--bad);border-color:var(--bad);background:transparent}
+button.live{background:var(--bad);color:var(--on);border-color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.side nav{display:flex;gap:2px;padding:10px 24px 0;border-bottom:1px solid var(--line)}
+.side nav button{border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);padding:9px 14px;clip-path:none}
+.side nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--cy);text-shadow:0 0 14px var(--glow)}
+.badge{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--gold);color:var(--on);font-size:12px;text-align:center}
+.pane{flex:1;overflow-y:auto;padding:18px 24px}
+.card{--k:var(--line);background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:inset 3px 0 0 var(--k);padding:14px 16px 14px 19px;margin-bottom:14px;clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}
+.card.pending{--k:var(--gold);box-shadow:inset 3px 0 0 var(--gold),0 0 30px -10px var(--gold)}
+.card.approved,.card.sending{--k:var(--cy)}.card.sent{--k:var(--ok)}.card.failed,.card.rejected{--k:var(--bad)}
+.card h3{margin:0 0 2px;font-size:15.5px;font-weight:600}
+.meta{color:var(--muted);font-size:13px}
+.body{margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.status{font-weight:600}
+.status.pending{color:var(--gold)}.status.approved,.status.sending{color:var(--cy)}.status.sent{color:var(--ok)}.status.failed,.status.rejected{color:var(--bad)}
+.fact{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.fact .t{flex:1;overflow-wrap:anywhere}.fact .cat{color:var(--cy);font-size:13px;min-width:78px}
+.fact button{padding:3px 10px;font-size:13px}
+.note{color:var(--muted);margin:0 0 14px}
+@media (max-width:820px){main{grid-template-columns:1fr;grid-template-rows:minmax(0,1.2fr) minmax(0,1fr)}.chat{border-right:0;border-bottom:1px solid var(--line)}header .who{display:none}.core svg{width:84px;height:84px;margin:-50px 0 0 -42px}.core{height:200px}}
+@media (prefers-reduced-motion:reduce){.r1,.r2,.nuc{animation:none}}
+
+.call{padding:10px 24px 12px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--ok) 9%,var(--glass));box-shadow:inset 4px 0 0 var(--ok)}
+.call[hidden]{display:none}
+.call-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rec{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);animation:blink 1.2s ease-in-out infinite}
+.call[data-live=false] .rec{animation:none;opacity:.5}
+@keyframes blink{50%{opacity:.25}}
+.cstat{font-weight:600;color:var(--ok)}.cstat.wait{color:var(--gold)}.cstat.bad{color:var(--bad)}
+.ctime{font-variant-numeric:tabular-nums;margin-left:auto;font-size:18px}
+.script{list-style:none;margin:8px 0 2px;padding:0;display:grid;gap:3px}
+.script li{color:var(--muted);padding-left:16px;position:relative}
+.script li.now{color:var(--ink)}
+.script li.now::before{content:"";position:absolute;left:0;top:.6em;width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.script li.done{opacity:.55}
+.core[data-state=call]{color:var(--ok)}
+@media (prefers-reduced-motion:reduce){.rec{animation:none}}
+
+.tele{display:none;flex-direction:column;gap:12px;padding:14px 16px;border-right:1px solid var(--line);overflow-y:auto;min-height:0}
+.tt{display:flex;flex-direction:column;gap:1px}.tt b{font:400 12px var(--wide);letter-spacing:.14em;color:var(--cy)}.tt small{color:var(--muted);font-size:12px}
+.bigstat{font:400 30px/1 var(--wide);letter-spacing:.05em;text-align:center;padding:18px 6px;border:2px solid var(--cy);color:var(--cy);white-space:nowrap;
+ background:color-mix(in srgb,var(--cy) 10%,transparent);text-shadow:0 0 18px var(--glow);box-shadow:0 0 26px -10px var(--cy),inset 0 0 22px -12px var(--cy);transition:color .4s,border-color .4s;
+ clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+.bigstat[data-k=busy]{animation:blink 1s ease-in-out infinite}
+.bigstat[data-k=wait]{color:var(--gold);border-color:var(--gold);text-shadow:0 0 18px var(--gold)}
+.bigstat[data-k=call]{color:var(--ok);border-color:var(--ok);text-shadow:0 0 18px var(--ok)}
+.bigstat[data-k=locked]{color:var(--bad);border-color:var(--bad);text-shadow:0 0 18px var(--bad)}
+.bigsub{text-align:center;color:var(--muted);font-size:12.5px;margin-top:-4px}
+.gauges{display:flex;gap:10px;justify-content:space-between;height:156px;padding:10px 12px;border:1px solid var(--line);background:color-mix(in srgb,var(--cy) 4%,transparent)}
+.vbar{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1;min-width:0}
+.vbar b{font:600 14px var(--body);color:var(--cy);font-variant-numeric:tabular-nums}
+.vbar i{flex:1;width:100%;max-width:30px;border:1px solid var(--cy);position:relative;display:block;background:color-mix(in srgb,var(--cy) 8%,transparent)}
+.vbar u{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(to top,var(--cy),color-mix(in srgb,var(--cy) 35%,transparent));transition:height .45s ease}
+.vbar span{font-size:11px;color:var(--muted)}
+.tl{font-size:12px;color:var(--muted);padding-top:2px}
+.brow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.brow svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--cy);stroke-width:2}
+.brow svg path{stroke-width:3;stroke-linecap:round}
+.brow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow em{font-style:normal;font-size:11.5px;color:var(--muted)}
+.brow.used svg,.brow.used em{stroke:var(--gold);color:var(--gold)}.brow.first svg{stroke:var(--ok)}
+.brow.bad svg{stroke:var(--bad)}.brow.bad em{color:var(--bad)}
+.tnote{font-size:11.5px;color:var(--muted);padding:6px 0}
+.tcount{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+#foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:6px 24px;border-top:1px solid var(--line);background:var(--glass);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+body[data-mode=ring] main{grid-template-columns:292px minmax(0,1fr) minmax(340px,410px)}
+body[data-mode=ring] .tele{display:flex}
+body[data-mode=ring] .core{flex:1;height:auto;min-height:300px;margin:12px 14px 0;border:1px solid color-mix(in srgb,var(--cy) 20%,transparent);background:radial-gradient(68% 68% at 50% 46%,color-mix(in srgb,var(--cy) 10%,transparent),transparent 72%)}
+body[data-mode=ring] .core::before,body[data-mode=ring] .core::after{content:"";position:absolute;width:28px;height:28px;border:2px solid var(--cy);pointer-events:none}
+body[data-mode=ring] .core::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
+body[data-mode=ring] .core::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+body[data-mode=ring] .core svg{display:none}
+body[data-mode=ring] .state{font-size:12.5px}
+body[data-mode=ring] .log{flex:0 0 auto;max-height:28vh}
+@media (max-width:1180px){body[data-mode=ring] main{grid-template-columns:minmax(0,1fr) minmax(340px,400px)}body[data-mode=ring] .tele{display:none}}
+@media (max-width:820px){body[data-mode=ring] main{grid-template-columns:1fr;grid-template-rows:minmax(0,1.3fr) minmax(0,1fr)}body[data-mode=ring] .core{min-height:230px;margin:8px 8px 0}#foot{display:none}}
+
+#callScript{max-height:32vh;overflow-y:auto}
+.script.txlog{max-height:200px;overflow-y:auto;margin-top:8px}
+.script li.tx b{display:inline-block;min-width:54px;font-weight:600}
+.script li.tx.ai b{color:var(--cy)}.script li.tx.them b{color:var(--gold)}
+.script li.goal{color:var(--ink)}
+
+.stages{display:flex;gap:4px;padding:10px 14px 0;flex-wrap:wrap}
+.stages button{border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);padding:7px 14px;clip-path:none;font-size:13.5px}
+.stages button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--cy);text-shadow:0 0 14px var(--glow)}
+.ghost{padding:5px 12px;font-size:12.5px;clip-path:none;background:none;border:1px solid var(--line);color:var(--muted);text-decoration:none;cursor:pointer;display:inline-block;font-weight:600}
+#ai{cursor:pointer}
+.holobar{position:absolute;top:10px;left:12px;right:12px;z-index:3;display:flex;flex-direction:column;gap:6px;pointer-events:none}.holobar[hidden]{display:none}
+.holobar>*{pointer-events:auto}
+#placeForm{display:flex;gap:6px}#placeForm input{flex:1;min-width:0}
+#placeForm select{background:color-mix(in srgb,var(--bg) 70%,transparent);color:var(--ink);border:1px solid var(--line);padding:0 8px}
+.holoctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.holoctl[hidden]{display:none}.holoctl .seg{display:flex}
+.holoctl button{padding:4px 11px;font-size:12.5px;clip-path:none}
+.holoctl button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.lvl{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted)}.lvl[hidden]{display:none}.lvl input{width:120px}.lvl b{color:var(--gold);min-width:64px}
+.alts{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted);align-items:center}.alts button{padding:2px 9px;font-size:12px;clip-path:none}
+body[data-stage=holo] #hud{touch-action:none;cursor:grab}
+.livebar{position:absolute;left:0;right:0;bottom:30px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 16px;pointer-events:none}.livebar[hidden]{display:none}
+.livebar>*{pointer-events:auto}.livebar .row{justify-content:center}
+.livebar .big{padding:12px 28px;font-size:16px}.livebar .live{background:var(--bad);border-color:var(--bad);color:var(--on)}
+.livestat{color:var(--muted);font-size:13px}
+.livecap{max-width:min(70ch,92%);text-align:center;font-size:18px;line-height:1.4;min-height:3.4em}
+#liveYou{color:var(--muted)}#liveJ{color:var(--ink)}#liveLat{font-size:12px;color:var(--gold);min-height:1.2em}
+.vmsg{margin:0 14px 6px;padding:8px 12px;border:1px solid var(--line);font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vmsg[hidden]{display:none}.vmsg.bad{border-color:var(--bad);color:var(--bad)}.vmsg.note{border-color:var(--gold);color:var(--gold)}
+#mic.live{background:var(--bad);border-color:var(--bad);color:var(--on)}
+.overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(2,6,14,.72)}.overlay[hidden]{display:none}
+.sheet{width:min(720px,94vw);max-height:88vh;overflow:auto;background:var(--bg);border:1px solid var(--cy);padding:16px 22px 20px;box-shadow:0 0 40px -12px var(--cy)}
+.sheet-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.sheet-h b{font:400 14px var(--wide);letter-spacing:.1em;color:var(--cy)}
+.krow{padding:10px 0;border-bottom:1px solid var(--line)}.kin{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center}.kin input{flex:1;min-width:180px}
+.khead a{font-size:12.5px;margin-left:8px;color:var(--cy)}.res{font-size:12.5px}
+.steps{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.steps li{display:flex;gap:10px;font-size:13.5px}.steps i{font-style:normal;width:18px;font-weight:700}
+.steps .ok i{color:var(--ok)}.steps .warn i{color:var(--gold)}.steps .bad i{color:var(--bad)}
+.meter{height:10px;border:1px solid var(--cy);margin:8px 0}.meter i{display:block;height:100%;width:0;background:var(--cy);transition:width .08s}
+.fld{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:13.5px}.fld select{flex:1;background:color-mix(in srgb,var(--bg) 70%,transparent);color:var(--ink);border:1px solid var(--line);padding:6px}
+.pbanner{padding:6px 16px;background:color-mix(in srgb,var(--gold) 18%,transparent);border-bottom:1px solid var(--gold);font-size:12.5px;text-align:center}
+.pl h4{margin:12px 0 4px;font-size:13px;color:var(--cy);font-weight:600}.pl ul{margin:0;padding-left:18px}.pl li{margin:2px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{padding:3px 10px;font-size:12px;clip-path:none}
+@media (max-width:820px){.stages{padding:6px 8px 0}.livecap{font-size:16px}}
+
+.mnav{display:none;border-top:1px solid var(--line);background:var(--glass)}
+.mnav button{flex:1;border:0;border-top:2px solid transparent;background:none;color:var(--muted);padding:10px 6px;clip-path:none;min-height:48px;font-size:14px}
+.mnav button[aria-selected=true]{color:var(--ink);border-top-color:var(--cy)}
+.only-phone{display:none}.pbanner[hidden]{display:none}.pbanner{cursor:pointer}
+@media (max-width:820px){
+ html,body{height:100%;height:100dvh}
+ header{padding:8px 12px;gap:8px;flex-wrap:nowrap}
+ header h1{font-size:15px;letter-spacing:.1em}
+ header .who,#mail,#phone{display:none}
+ #ai{flex:1;min-width:0;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+ #ai::before{display:inline-block;margin-right:6px;vertical-align:middle}
+ header .ghost{padding:6px 10px;font-size:12px;min-height:34px;flex:none}
+ .call{padding:8px 12px}.call-head{gap:8px}#callScript{max-height:18vh}#callNote{display:none}.ctime{font-size:16px}
+ body[data-mode=ring] main{display:flex;flex-direction:column;grid-template-columns:none;grid-template-rows:none;min-width:0}
+ main>*{min-width:0}
+ body[data-mode=ring] .chat,body[data-mode=ring] .side{flex:1 1 0;min-height:0;border:0}
+ body[data-pane=stage] .side{display:none}
+ body[data-pane=work] .chat{display:none}
+ body[data-mode=ring] .core{flex:1 1 auto;min-height:180px;margin:6px 8px 0}
+ body[data-mode=ring] .log{max-height:24vh;padding:8px 12px;gap:8px}
+ body[data-stage=holo] .log,body[data-stage=live] .log{display:none}
+ .msg{max-width:94%}
+ .stages{padding:4px 8px 0;gap:0}.stages button{flex:1;padding:10px 4px;font-size:13px}
+ .composer{padding:8px 10px;gap:6px}.composer textarea{min-height:44px}.composer button{min-height:44px;padding:8px 12px}
+ input,select,textarea{font-size:16px}
+ button{min-height:38px}
+ .holobar{top:6px;left:6px;right:6px}#placeForm select{display:none}#placeForm button{min-height:40px}
+ .holoctl button{padding:5px 10px;min-height:34px}.lvl input{width:96px}
+ .alts{display:none}body[data-stage=holo] .state,body[data-stage=live] .state{display:none}
+ .only-phone{display:inline-block}
+ .livebar{bottom:12px}.livecap{font-size:16px}.livebar .big{padding:12px 22px}
+ .side nav{overflow-x:auto;white-space:nowrap;padding:6px 8px 0;flex:none}.side nav button{flex:none}
+ .pane{padding:12px}
+ .mnav{display:flex}
+ .sheet{width:100vw;height:100dvh;max-height:none;padding:14px 14px 24px}.kin input{min-width:0}
+ .vmsg{margin:0 8px 6px}
+ .pbanner{font-size:11px;padding:4px 10px}
+}
+</style>
+</head>
+<body data-mode="ring" data-stage="command" data-pane="stage">
+<header>
+  <h1>Jarvis</h1>
+  <span class="who" id="who"></span>
+  <span class="pill" id="ai"></span>
+  <span class="pill" id="mail"></span>
+  <span class="pill" id="phone"></span>
+  <button class="ghost" id="btnSound" type="button">Sound check</button>
+  <button class="ghost" id="btnSettings" type="button">Settings</button>
+</header>
+<div id="call" class="call" hidden role="region" aria-label="Call in session" aria-live="polite">
+  <div class="call-head"><span class="rec" aria-hidden="true"></span><strong id="callWho"></strong><span class="meta" id="callNum"></span><span class="cstat" id="callStat"></span><span class="ctime" id="callTime">--:--</span><button class="stop" id="hangup">End call</button></div>
+  <ol class="script" id="callScript"></ol>
+  <div class="meta" id="callNote"></div>
+</div>
+<main>
+  <aside class="tele" id="tele" aria-label="Jarvis systems">
+    <div class="tt"><b>Master console</b><small id="teleSub"></small></div>
+    <div class="bigstat" id="bigStat" data-k="ok">ACTIVE</div>
+    <div class="bigsub" id="bigSub"></div>
+    <div class="gauges" role="group" aria-label="System gauges">
+      <div class="vbar"><b id="gv0">0</b><i><u id="gb0"></u></i><span>Brain</span></div>
+      <div class="vbar"><b id="gv1">0</b><i><u id="gb1"></u></i><span>Memory</span></div>
+      <div class="vbar"><b id="gv2">0</b><i><u id="gb2"></u></i><span>Web</span></div>
+      <div class="vbar"><b id="gv3">0</b><i><u id="gb3"></u></i><span>Outbox</span></div>
+    </div>
+    <div class="tl">Brains, in order of use</div>
+    <div id="brainList"></div>
+    <div class="tcount" id="tcount"></div>
+  </aside>
+  <section class="chat" aria-label="Chat with Jarvis">
+    <div class="stages" role="tablist" aria-label="Control center views"><button role="tab" data-stage="command" aria-selected="true">Command</button><button role="tab" data-stage="holo" aria-selected="false">Hologram</button><button role="tab" data-stage="live" aria-selected="false">Live chat</button></div>
+    <div class="core" id="core" data-state="idle">
+      <canvas id="hud" aria-hidden="true"></canvas>
+      <div class="holobar" id="holobar" hidden>
+        <form id="placeForm"><input id="placeQ" type="text" placeholder="Search a place, e.g. Waterside Market, Monrovia" aria-label="Search a place" autocomplete="off"><select id="placeR" aria-label="Area radius"><option value="150">150 m</option><option value="200" selected>200 m</option><option value="300">300 m</option></select><button class="primary" id="placeGo">Scan</button></form>
+        <div class="holoctl" id="holoctl" hidden><span class="seg"><button type="button" data-view="out" aria-pressed="true">Outside</button><button type="button" data-view="in" aria-pressed="false">Inside</button></span><label class="lvl" id="lvlWrap" hidden>Floor <input id="lvl" type="range" min="0" max="1" value="0"><b id="lvlTxt">All</b></label><button type="button" id="zoomIn" aria-label="Zoom in">+</button><button type="button" id="zoomOut" aria-label="Zoom out">&minus;</button><button type="button" id="toGlobe">Globe</button><button type="button" id="toIntel" class="only-phone">Intel</button></div>
+        <div class="alts" id="alts"></div>
+      </div>
+      <div class="livebar" id="livebar" hidden>
+        <div class="livecap"><div id="liveYou"></div><div id="liveJ"></div></div><div id="liveLat"></div>
+        <div class="livestat" id="liveStat">Press start, then just talk.</div>
+        <div class="row"><button class="primary big" id="liveBtn" type="button">Start live chat</button><button type="button" id="liveSkip">Skip speech</button></div>
+      </div>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <defs><radialGradient id="g"><stop offset="0" stop-color="currentColor" stop-opacity="1"/><stop offset="1" stop-color="currentColor" stop-opacity=".15"/></radialGradient></defs>
+        <g class="r1"><circle class="rg" cx="60" cy="60" r="57" stroke-width="1.2" stroke-dasharray="3 9"/></g>
+        <g class="r2"><circle class="rg" cx="60" cy="60" r="47" stroke-width="2" stroke-dasharray="70 18 12 18"/></g>
+        <circle class="rg" cx="60" cy="60" r="37" stroke-width=".8" opacity=".6"/>
+        <circle class="nuc" cx="60" cy="60" r="22" fill="url(#g)"/>
+      </svg>
+      <div class="state" id="state" aria-live="polite">Standing by</div>
+    </div>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="vmsg" id="vmsg" hidden role="status"></div>
+    <form class="composer" id="form">
+      <textarea id="msg" rows="2" placeholder="Tell Jarvis what to do or what to remember" aria-label="Message"></textarea>
+      <button type="button" id="mic" aria-label="Speak to Jarvis">Speak</button>
+      <button class="primary" id="send">Send</button>
+    </form>
+  </section>
+  <section class="side" aria-label="Jarvis workspace">
+    <nav role="tablist">
+      <button role="tab" data-tab="outbox" aria-selected="true">Outbox <span class="badge" id="pcount" hidden></span></button>
+      <button role="tab" data-tab="place" aria-selected="false">Place</button>
+      <button role="tab" data-tab="memory" aria-selected="false">Memory</button>
+      <button role="tab" data-tab="learning" aria-selected="false">Learning <span class="badge" id="lcount" hidden></span></button>
+      <button role="tab" data-tab="contacts" aria-selected="false">Contacts</button>
+      <button role="tab" data-tab="activity" aria-selected="false">Activity</button>
+    </nav>
+    <div class="pane" id="pane"></div>
+  </section>
+</main>
+<nav class="mnav" role="tablist" aria-label="Screens"><button role="tab" data-pane="stage" aria-selected="true" type="button">Console</button><button role="tab" data-pane="work" aria-selected="false" type="button">Workspace <span class="badge" id="mbadge" hidden></span></button></nav>
+<footer id="foot"><span id="fClock"></span><span id="fMaster"></span><span id="fLink"></span></footer>
+<div class="overlay" id="ovSettings" hidden role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="sheet"><div class="sheet-h"><b>Brains and keys</b><button data-close type="button">Close</button></div><p class="note" id="setNote"></p><div id="setBody"></div></div></div>
+<div class="overlay" id="ovSound" hidden role="dialog" aria-modal="true" aria-label="Sound check">
+  <div class="sheet"><div class="sheet-h"><b>Sound check</b><button data-close type="button">Close</button></div>
+    <p class="note">Finds out why the Speak button or Jarvis&rsquo;s voice is not working, step by step. Made for older computers too.</p>
+    <ol class="steps" id="scList"></ol><div class="meter"><i id="scMeter"></i></div>
+    <div class="row"><button class="primary" id="scRun" type="button">Run check</button><button id="scBeep" type="button">Play test sound</button><button id="scRec" type="button">Test speech recognition</button></div>
+    <label class="fld">Microphone <select id="scMic"></select></label><label class="fld">Jarvis voice <select id="scVoice"></select></label>
+    <label class="fld"><input type="checkbox" id="scRead"> Read replies aloud in typed chat too</label></div></div>
+<script>
+const $ = s => document.querySelector(s);
+let BUSY = false, BUSYIV = 0, TOKEN = localStorage.getItem('jarvis_token') || '', S = null, TAB = 'outbox', EDITING = null;
+
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const when = iso => iso ? new Date(iso).toLocaleString([], {weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit'}) : '';
+
+async function api(path, opts = {}, retried = false) {
+  const r = await fetch(path, {...opts, headers: {'Content-Type':'application/json', 'X-Jarvis-Token': TOKEN, ...(opts.headers||{})}});
+  if (r.status === 401 && !retried) {
+    TOKEN = prompt('This Jarvis is protected. Enter your access token:') || '';
+    localStorage.setItem('jarvis_token', TOKEN);
+    return api(path, opts, true);
+  }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.detail || r.statusText);
+  return data;
+}
+
+function addMsg(kind, text) {
+  const log = $('#log'); log.querySelector('.empty')?.remove();
+  const d = document.createElement('div'); d.className = 'msg ' + kind; d.textContent = text;
+  log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+}
+
+function renderHeader() {
+  $('#who').textContent = 'Working for ' + S.owner;
+  const ai = $('#ai'), mail = $('#mail');
+  const ab = (S.brains || []).find(b => b.last_used) || (S.brains || []).find(b => b.active); ai.textContent = S.ai_ready ? 'Brain: ' + (ab ? ab.label : S.engine) : 'No brain yet: add a free key (see README)';
+  ai.className = 'pill ' + (S.ai_ready ? 'ok' : 'warn');
+  mail.textContent = S.email_live ? 'Email live' : 'Email in dry-run (nothing is really sent)';
+  mail.className = 'pill ' + (S.email_live ? 'ok' : 'warn');
+  const ph = $('#phone');
+  ph.textContent = S.call_backend === 'phone' ? 'Calls: your phone, two-way' : S.phone_live ? 'Texts and calls live (Twilio)' : 'Texts and calls in dry-run';
+  ph.className = 'pill ' + (S.phone_live || S.call_backend === 'phone' ? 'ok' : 'warn');
+  const p = S.actions.filter(a => a.status === 'pending').length;
+  $('#pcount').hidden = !p; $('#pcount').textContent = p;
+  const lp = (S.lessons || []).filter(l => l.status === 'pending').length; $('#lcount').hidden = !lp; $('#lcount').textContent = lp; setCore();
+}
+
+function renderHistory() {
+  if ($('#log').children.length) return;
+  if (!S.history.length) {
+    $('#log').innerHTML = !S.ai_ready && !S.preview ? '<p class="empty">No brain is connected yet. Open <b>Settings</b> (top right) and paste a free Groq or Gemini key.</p>' : S.lock_enabled && !S.unlocked ? '<p class="empty">Jarvis is locked. Say your passphrase to unlock.</p>' : '<p class="empty">Try: &ldquo;Remember that I keep emails short and sign off with just my first name.&rdquo;</p>';
+  } else S.history.forEach(m => addMsg(m.role === 'user' ? 'me' : 'ai', m.content));
+}
+
+function actionCard(a) {
+  const label = {pending:'Waiting for your approval', approved:'Approved, scheduled', sending:'Sending', sent:'Sent', failed:'Failed', rejected:'Cancelled'}[a.status];
+  const edit = EDITING === a.id;
+  const timing = a.send_at ? (a.kind === 'call' ? 'Calls ' : 'Goes out ') + when(a.send_at) + ' (' + rel(a.send_at) + ')' : (a.kind === 'call' ? 'Calls as soon as you approve' : 'Goes out as soon as you approve');
+  let h = `<div class="card ${a.status}"><h3>${{email:'Email',sms:'Text',call:'Call'}[a.kind] || 'Message'} to ${esc(a.to_name || a.to_addr)}</h3>
+    <div class="meta">${esc(a.to_addr)} &middot; ${timing}</div>`;
+  if (edit) {
+    h += `<div class="body">${a.kind === 'email' ? `<input type="text" id="e-sub" value="${esc(a.subject)}" aria-label="Subject"><br><br>` : ''}
+      <textarea id="e-body" rows="6" aria-label="Body">${esc(a.body)}</textarea></div>
+      <div class="row"><button class="primary" data-act="save" data-id="${a.id}">Save changes</button><button data-act="cancel-edit">Discard changes</button></div>`;
+  } else {
+    h += `<div class="body">${a.subject ? `<strong>${esc(a.subject)}</strong>\n` : ''}${a.kind === 'call' ? (S.call_backend === 'phone' ? 'Goal: ' : 'Jarvis will say: ') : ''}${esc(a.body)}${callMeta(a)}</div>
+      <div class="status ${a.status}">${label}</div>${a.kind === 'call' && a.call_status ? '<div class="meta">Call: ' + esc((CSTAT[a.call_status] || [a.call_status])[0]) + (a.duration ? ' (' + mmss(a.duration) + ')' : '') + '</div>' : ''}${a.result ? `<div class="meta">${esc(a.result)}</div>` : ''}${a.kind === 'call' && a.ext_id && a.ext_id.startsWith('PHONE') && a.call_status && !['queued', 'ringing', 'in-progress'].includes(a.call_status) ? `<div class="row"><button data-act="tx" data-id="${a.id}">${TX[a.id] ? 'Hide transcript' : 'View transcript'}</button></div>` + (TX[a.id] ? txHtml(TX[a.id]) : '') : ''}`;
+    if (a.status === 'pending') h += `<div class="row"><button class="go" data-act="approve" data-id="${a.id}">${a.kind === 'call' ? 'Approve and call' : 'Approve and send'}</button>
+      <button data-act="edit" data-id="${a.id}">Edit</button><button class="stop" data-act="reject" data-id="${a.id}">Cancel</button></div>`;
+    else if (a.status === 'approved') h += `<div class="row"><button class="stop" data-act="reject" data-id="${a.id}">Cancel before it sends</button></div>`;
+  }
+  return h + '</div>';
+}
+
+function lessonCard(l) {
+  const web = /^https?:\/\//.test(l.source_url);
+  let host = l.source_url; if (web) { try { host = new URL(l.source_url).hostname; } catch (_) {} }
+  const from = web ? `<a href="${esc(l.source_url)}" target="_blank" rel="noopener noreferrer">${esc(host)}</a>` : esc(l.source_url);
+  const label = {pending: 'Waiting for your decision', accepted: 'Learned', rejected: 'Not kept'}[l.status] || l.status;
+  return `<div class="card ${l.status === 'pending' ? 'pending' : l.status === 'accepted' ? 'sent' : 'rejected'}"><h3>${esc(l.topic)}</h3>
+    <div class="meta">From ${from}</div><div class="body">${esc(l.summary)}</div><div class="status ${l.status}">${label}</div>` +
+    (l.status === 'pending' ? `<div class="row"><button class="go" data-act="learn" data-id="${l.id}">Keep this</button><button class="stop" data-act="unlearn" data-id="${l.id}">Discard</button></div>` : '') + '</div>';
+}
+function renderPane() {
+  const p = $('#pane');
+  if (EDITING !== null && TAB === 'outbox' && document.activeElement?.closest?.('#pane')) return; // don't clobber typing
+  if (TAB === 'outbox') {
+    p.innerHTML = S.actions.length ? '<p class="note">Nothing leaves Jarvis until you approve it here.</p>' + S.actions.map(actionCard).join('')
+      : '<p class="note">No messages yet. Ask Jarvis to email, text or call someone and the draft will wait here for your approval.</p>';
+  } else if (TAB === 'memory') {
+    p.innerHTML = S.facts.length ? '<p class="note">Everything Jarvis has learned about you. Remove anything that is wrong.</p>' +
+      S.facts.map(f => `<div class="fact"><span class="cat">${esc(f.category)}</span><span class="t">${esc(f.text)}</span>${f.category === 'core' ? '<span class="meta">Locked</span>' : `<button class="stop" data-act="forget" data-id="${f.id}">Remove</button>`}</div>`).join('')
+      : '<p class="note">Jarvis has not learned anything yet. Tell it about yourself and how you like things done.</p>';
+  } else if (TAB === 'place') {
+    p.innerHTML = placeCard();
+  } else if (TAB === 'learning') {
+    const L = S.lessons || [];
+    p.innerHTML = L.length ? '<p class="note">What Jarvis learned from the web. Nothing becomes part of its memory until you keep it.</p>' + L.map(lessonCard).join('')
+      : '<p class="note">Nothing to review. Ask Jarvis to research something, for example: &ldquo;Learn about &hellip;&rdquo;.</p>';
+  } else if (TAB === 'contacts') {
+    p.innerHTML = S.contacts.length ? S.contacts.map(c => `<div class="fact"><span class="t"><strong>${esc(c.name)}</strong><br><span class="meta">${esc(c.email||'no email')} &middot; ${esc(c.phone||'no phone')}${c.notes ? ' &middot; ' + esc(c.notes) : ''}</span></span></div>`).join('')
+      : '<p class="note">No contacts yet. Tell Jarvis, for example: &ldquo;Kofi&rsquo;s email is kofi@example.com.&rdquo;</p>';
+  } else {
+    p.innerHTML = S.activity.length ? S.activity.map(l => `<div class="fact"><span class="cat">${when(l.ts)}</span><span class="t">${esc(l.event.replace('action_','').replace('_',' '))} ${esc(l.detail)}</span></div>`).join('')
+      : '<p class="note">Nothing has happened yet.</p>';
+  }
+}
+
+function setCore() {
+  const p = S ? S.actions.filter(a => a.status === 'pending').length : 0;
+  const lk = !!(S && S.lock_enabled && !S.unlocked);
+  if (MODE === 'voice' && p > LASTP) document.body.classList.add('drawer'); LASTP = p; if (RM) frame(0);
+  $('#core').dataset.state = BUSY ? 'think' : callNow() ? 'call' : lk ? 'locked' : p ? 'alert' : 'idle';
+  $('#state').textContent = BUSY ? 'Thinking' : callNow() ? callNow() : lk ? 'Locked. Say your passphrase.' : p ? (p === 1 ? '1 draft is waiting for you' : p + ' drafts are waiting for you') : 'Standing by';
+}
+function rel(iso) {
+  const s = (new Date(iso) - Date.now()) / 1000; if (s <= 0) return 'due now';
+  const m = Math.round(s / 60); if (m < 60) return 'in ' + m + ' min';
+  const h = Math.floor(m / 60); return h < 48 ? 'in ' + h + 'h ' + (m % 60) + 'm' : 'in ' + Math.round(h / 24) + ' days';
+}
+function reveal(el, text) {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) { el.textContent = text; return; }
+  const w = text.split(' '); let i = 0; el.textContent = ''; TYPING = true;
+  const t = setInterval(() => { el.textContent = w.slice(0, ++i).join(' '); $('#log').scrollTop = 1e9; if (i >= w.length) { clearInterval(t); TYPING = false; } }, 28);
+}
+async function refresh() {
+  try { S = await api('/api/state'); renderHeader(); renderHistory(); renderPane(); await maybePlace(); } catch (e) { /* keep last view */ }
+}
+
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+  TAB = b.dataset.tab; EDITING = null;
+  document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b));
+  renderPane();
+});
+
+$('#pane').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const id = b.dataset.id, act = b.dataset.act;
+  try {
+    if (act === 'approve') await api(`/api/actions/${id}/approve`, {method:'POST'});
+    else if (act === 'reject') await api(`/api/actions/${id}/reject`, {method:'POST'});
+    else if (act === 'forget') await api(`/api/facts/${id}`, {method:'DELETE'});
+    else if (act === 'learn') await api(`/api/lessons/${id}/accept`, {method:'POST'});
+    else if (act === 'unlearn') await api(`/api/lessons/${id}/reject`, {method:'POST'});
+    else if (act === 'tx') { if (TX[id]) delete TX[id]; else TX[id] = (await api(`/api/calls/${id}/transcript`)).events; }
+    else if (act === 'pick') { await searchPlace(PLACE.query, +id); return; }
+    else if (act === 'research') { await sendChat('Research what is inside ' + PLACE.place.name + ' (floors, main tenants, facilities, opening hours, and anything a visitor should know). Search the web, read the best pages, and tell me briefly. Propose lessons for anything worth keeping.', false); return; }
+    else if (act === 'recent') { loadPlace(await api('/api/places/' + id)); return; }
+    else if (act === 'edit') { EDITING = +id; renderPane(); return; }
+    else if (act === 'cancel-edit') EDITING = null;
+    else if (act === 'save') { await api(`/api/actions/${id}`, {method:'PATCH', body: JSON.stringify({subject: $('#e-sub')?.value, body: $('#e-body').value})}); EDITING = null; }
+  } catch (err) { addMsg('err', err.message); }
+  await refresh();
+});
+
+$('#form').addEventListener('submit', async e => { e.preventDefault(); const t = $('#msg').value.trim(); if (!t) return; $('#msg').value = ''; await sendChat(t, false); $('#msg').focus(); });
+$('#msg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#form').requestSubmit(); } });
+/* ---- Live call session: refreshed every 2s from the server. Shows who is being called, status, timer and the script as it plays ---- */
+let CALLS = [], CALLS_AT = 0;
+const CSTAT = {queued: ['Dialing', 'wait'], ringing: ['Ringing', 'wait'], 'in-progress': ['Connected', ''], completed: ['Call ended', ''], busy: ['Line busy', 'bad'], 'no-answer': ['No answer', 'bad'], failed: ['Call failed', 'bad'], canceled: ['Cancelled', 'bad']};
+const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function callNow() { const c = CALLS.find(x => !x.ended_at); return c ? (c.status === 'in-progress' ? 'On a call with ' : 'Calling ') + c.to_name : ''; }
+const REPORTED = new Set(), TX = {};
+function phoneLines(c, live) {
+  const tx = c.transcript || [];
+  if (!tx.length) return `<li class="goal">${live ? 'Goal: ' : ''}${esc(c.goal)}</li>`;
+  return tx.map((l, i) => `<li class="tx ${l.speaker === 'AI' ? 'ai' : 'them'}${live && i === tx.length - 1 ? ' now' : ''}"><b>${l.speaker === 'AI' ? 'Jarvis' : 'Them'}</b> ${esc(l.text)}</li>`).join('');
+}
+function txHtml(ev) { return '<ol class="script txlog">' + (ev.length ? ev.map(l => `<li class="tx ${l.speaker === 'AI' ? 'ai' : 'them'}"><b>${l.speaker === 'AI' ? 'Jarvis' : 'Them'}</b> ${esc(l.text)}</li>`).join('') : '<li>No speech was transcribed.</li>') + '</ol>'; }
+function callMeta(a) {
+  if (a.kind !== 'call') return '';
+  let m = {}; try { m = JSON.parse(a.meta || '{}') || {}; } catch (_) {}
+  return (m.context ? '\nFacts it may share: ' + esc(m.context) : '') + (m.max_minutes ? '\nTime limit: ' + esc(m.max_minutes) + ' min' : '')
+    + (S.call_backend === 'phone' ? '\nThis is a live conversation: it can answer questions and agree to things within the goal.' : '');
+}
+function renderCall() {
+  const c = CALLS.find(x => !x.ended_at) || CALLS[0], box = $('#call');
+  if (!c) { box.hidden = true; return; }
+  const live = !c.ended_at, st = CSTAT[c.status] || [c.status, ''];
+  const secs = c.elapsed + (live && c.answered_at ? (Date.now() - CALLS_AT) / 1000 : 0);
+  box.hidden = false; box.dataset.live = String(live);
+  $('#callWho').textContent = c.to_name; $('#callNum').textContent = c.to_addr;
+  $('#callStat').textContent = st[0]; $('#callStat').className = 'cstat ' + st[1];
+  $('#callTime').textContent = c.answered_at ? mmss(secs) : '--:--';
+  $('#hangup').hidden = !live;
+  const t = c.answered_at ? (live ? secs : 1e9) : -1;   // nothing has been said until the call connects
+  let cur = -1; c.script.forEach((l, i) => { if (l.at <= t) cur = i; });
+  $('#callScript').innerHTML = c.mode === 'phone' ? phoneLines(c, live) : c.script.map((l, i) => `<li class="${live ? (i < cur ? 'done' : i === cur ? 'now' : '') : (c.answered_at ? 'done' : '')}">${esc(l.text)}</li>`).join('');
+  if (c.mode === 'phone') $('#callScript').scrollTop = 1e9;
+  $('#callNote').textContent = c.mode === 'phone' ? (c.dry_run ? 'Preview: this conversation is simulated and nobody is being called.' : 'Live two-way call from your phone. Jarvis can hear them and talks to reach the goal. End it any time.') : c.dry_run ? 'Dry run: this call is simulated and nobody is being called.' : 'Jarvis speaks this one-way and cannot hear the other person. Line timing is approximate.';
+}
+async function pollCalls() { try { const r = await api('/api/calls/active'); CALLS = r.calls || []; CALLS_AT = Date.now();
+    CALLS.forEach(c => { if (c.ended_at && c.mode === 'phone' && c.report && !REPORTED.has(c.id)) { REPORTED.add(c.id); addMsg('ai', 'The call with ' + c.to_name + ' has finished. ' + c.report); } }); } catch (_) {} renderCall(); setCore(); }
+$('#hangup').onclick = async () => { const c = CALLS.find(x => !x.ended_at); if (!c) return;
+  try { await api('/api/actions/' + c.id + '/hangup', {method: 'POST'}); } catch (e) { addMsg('err', e.message); } pollCalls(); refresh(); };
+setInterval(renderCall, 500); setInterval(pollCalls, 2000); setInterval(renderTele, 500);
+/* ===== Jarvis Control Center: Command (ring + orbit), Hologram (places), Live chat (voice) ===== */
+let MODE = 'ring', STAGE = 'command', PX = 0, PY = 0, LASTP = 0, TYPING = false, SPEAKING = false, LV = 0, W = 0, H = 0, SZ = 128;
+let LIVE = false, LISTEN = false, QUALITY = 2, FT = 16, LASTF = 0, LASTDRAW = 0, VOICE_OUT = false, VT = 0, SKIPSPEECH = false;
+let PLACE = null, PVIEW = 'out', PLVL = 0, PYAW = .6, PTILT = .95, PZOOM = 1, LOADED = 0, SCANNING = false, SHOWGLOBE = false, SEEN_PLACE = null, FIRSTLOAD = true, DRAGGED = 0, RECENT = [];
+const VOICE = {stream: null, ctx: null, sr: null, level: 0, cancel: false};
+const store = {get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }};
+const cv = $('#hud'), g = cv.getContext('2d'), RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+VOICE_OUT = store.get('jarvis_readaloud') === '1';
+const hs = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888';
+const rank = {pending: 3, approved: 2, sending: 2, sent: 1};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const statusOf = name => { let best = 0, s = ''; (S ? S.actions : []).forEach(a => { if (a.to_name === name && (rank[a.status] || 0) > best) { best = rank[a.status]; s = a.status; } }); return s; };
+function target() {
+  if (S && S.lock_enabled && !S.unlocked) return .04;
+  if (BUSY) return .8; if (CALLS.some(c => !c.ended_at && c.status === 'in-progress')) return .6;
+  if (LISTEN) return Math.min(.9, .15 + VOICE.level * 6);
+  return TYPING || SPEAKING ? .55 : .12;
+}
+function fit() {
+  const d = Math.min(devicePixelRatio || 1, 1.5), r = cv.getBoundingClientRect(); W = r.width; H = r.height;   // capped: older computers draw faster
+  cv.width = Math.max(1, W * d); cv.height = Math.max(1, H * d); g.setTransform(d, 0, 0, d, 0, 0);
+  SZ = $('#core svg').getBoundingClientRect().width || 128; if (RM) frame(0);
+}
+function globe(col, T) {             /* rotating globe: contacts are nodes, each draft is an arc from home to them */
+  const cx = W / 2, cy = H / 2 - 8, R = Math.min(W, H) * .33, rot = T * .25, tilt = .38, rad = Math.PI / 180, gold = cssv('--gold'), ok = cssv('--ok');
+  const u = (la, lo) => [Math.cos(la) * Math.sin(lo), -Math.sin(la), Math.cos(la) * Math.cos(lo)];
+  const Q = (v, s = 1) => { const x = v[0] * Math.cos(rot) + v[2] * Math.sin(rot), z0 = v[2] * Math.cos(rot) - v[0] * Math.sin(rot),
+    y = v[1] * Math.cos(tilt) - z0 * Math.sin(tilt), z = v[1] * Math.sin(tilt) + z0 * Math.cos(tilt); return [cx + x * R * s, cy + y * R * s, z]; };
+  const seg = (pts, c, front, back, lw) => { g.strokeStyle = c; g.lineWidth = lw; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i];
+    g.globalAlpha = a[2] + b[2] > 0 ? front : back; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } };
+  const lines = (f, from, to, step) => { const p = []; for (let t = from; t <= to; t += step) p.push(f(t)); return p; };
+  const gl = (.5 + LV) * .5;
+  for (let la = -60; la <= 60; la += 30) seg(lines(lo => Q(u(la * rad, lo * rad)), 0, 360, 10), col, gl, .1, 1);
+  for (let lo = 0; lo < 360; lo += 30) seg(lines(la => Q(u(la * rad, lo * rad)), -90, 90, 10), col, gl, .1, 1);
+  g.save(); g.globalAlpha = .25; g.strokeStyle = col; g.beginPath(); g.ellipse(cx, cy, R * 1.28, R * .34, -.35, 0, 7); g.stroke(); g.restore();
+  const pos = name => u(((hs(name) % 110) - 55) * rad, (hs(name + 'x') % 360) * rad), hv = u(10 * rad, 20 * rad);
+  (S ? S.actions : []).filter(a => rank[a.status]).slice(0, 12).forEach(a => {
+    const c2 = pos(a.to_name), cc = a.status === 'pending' ? gold : a.status === 'sent' ? ok : col, pts = [];
+    for (let t = 0; t <= 1.001; t += .05) { const v = hv.map((h, i) => h + (c2[i] - h) * t), m = Math.hypot(v[0], v[1], v[2]) || 1; pts.push(Q(v.map(x => x / m), 1 + .3 * Math.sin(Math.PI * t))); }
+    seg(pts, cc, .9, .25, 1.8);
+    if (a.status !== 'sent') { const p = pts[Math.floor(((T * .45 + (a.id || 0) * .17) % 1) * (pts.length - 1))]; g.globalAlpha = 1; g.fillStyle = cc; g.beginPath(); g.arc(p[0], p[1], 3, 0, 7); g.fill(); }
+  });
+  (S ? S.contacts : []).forEach(c => { const p = Q(pos(c.name)); g.globalAlpha = p[2] > 0 ? .95 : .25; g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], 3, 0, 7); g.fill();
+    if (p[2] > .15) { g.font = '11px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(c.name, p[0], p[1] - 9); } });
+  const h = Q(hv); g.globalAlpha = 1; g.strokeStyle = col; g.beginPath(); g.arc(h[0], h[1], 6, 0, 7); g.stroke(); g.fillStyle = col; g.beginPath(); g.arc(h[0], h[1], 2.2, 0, 7); g.fill();
+}
+
+function wave(col, T) {             /* voice view: a living waveform, bigger the harder Jarvis is working */
+  g.strokeStyle = col; g.lineCap = 'round';
+  [[.9, 2.4, 1], [.5, 1.6, 1.7], [.3, 1.2, 2.3]].forEach(([al, lw, k], j) => {
+    g.globalAlpha = al; g.lineWidth = lw; g.beginPath();
+    for (let x = 0; x <= W; x += 3) {
+      const env = Math.pow(Math.sin(Math.PI * x / W), 1.6), amp = (6 + LV * H * .34) * env * (.55 + .45 * Math.sin(x * .006 + T * .7 + j)), y = H / 2 + Math.sin(x * .021 * k + T * (1.6 + j * .5)) * amp;
+      x ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.stroke();
+  });
+  g.globalAlpha = 1;
+}
+
+function recent(prefix, secs) { return (S && S.activity || []).some(l => l.event.startsWith(prefix) && Date.now() - Date.parse(l.ts) < secs * 1000); }
+function mods() {   /* the ring's eight modules are Jarvis's real subsystems */
+  const A = S ? S.actions : [], L = S ? S.lessons || [] : [], call = CALLS.find(x => !x.ended_at), locked = !!(S && S.lock_enabled && !S.unlocked);
+  const n = (k, st) => A.filter(a => a.kind === k && st.includes(a.status)).length, lp = L.filter(l => l.status === 'pending').length;
+  const act = (S && (S.brains || []).find(b => b.last_used)) || {}, q = k => n(k, ['sending']) ? 'active' : n(k, ['pending', 'approved']) ? 'queued' : 'idle';
+  return [
+    {n: 'BRAIN', s: BUSY || TYPING || SPEAKING ? 'active' : 'idle', d: act.label || 'ready'},
+    {n: 'MEMORY', s: recent('lesson_accepted', 15) ? 'active' : 'idle', d: (S ? S.facts.length : 0) + ' facts'},
+    {n: 'WEB', s: recent('web_', 25) ? 'active' : 'idle', d: (S ? S.web_today || 0 : 0) + ' today'},
+    {n: 'VOICE', s: call ? (call.status === 'in-progress' ? 'active' : 'queued') : LIVE ? 'active' : 'idle', d: call ? call.to_name : LIVE ? 'live chat' : 'no call'},
+    {n: 'MAIL', s: q('email'), d: n('email', ['pending', 'approved']) + ' queued'},
+    {n: 'TEXT', s: q('sms'), d: n('sms', ['pending', 'approved']) + ' queued'},
+    {n: 'LOCK', s: locked ? 'alert' : 'idle', d: locked ? 'locked' : S && S.lock_enabled ? 'verified' : 'off'},
+    {n: 'LEARN', s: lp ? 'queued' : 'idle', d: lp + ' to review'},
+  ];
+}
+function ring(col, T) {             /* a tilted ring of glowing modules; gold = working, pulsing gold = waiting for you */
+  const cx = W / 2, cy = H / 2 - 6, R = Math.min(W * (W < 500 ? .23 : .24), H * .31), locked = !!(S && S.lock_enabled && !S.unlocked), dim = locked ? .55 : 1;
+  const gold = cssv('--gold'), bad = cssv('--bad'), tilt = (H > W * 1.15 ? 1.22 : 1.0) + PY * .08, rot = T * (locked ? .03 : .09) + PX * .3, f = R * 7, cT = Math.cos(tilt), sT = Math.sin(tilt);
+  const P = (x, y, z) => { const yy = y * cT + z * sT, zz = z * cT - y * sT, s = f / (f - zz); return [cx + x * s, cy + yy * s, zz, s]; };
+  const M = mods(), n = M.length, mr = R * .21, faces = [];
+  g.lineCap = 'round'; g.setLineDash([2, 7]); g.strokeStyle = col;
+  [.58, 1.42, 1.62].forEach((k, i) => { g.globalAlpha = (.3 - i * .06) * dim; g.beginPath();
+    for (let t = 0; t <= 72; t++) { const q = t / 72 * Math.PI * 2, p = P(Math.cos(q) * R * k, 0, Math.sin(q) * R * k); t ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.stroke(); });
+  g.setLineDash([]); g.lineWidth = 1;
+  for (let t = 0; t < 96; t++) { const q = t / 96 * Math.PI * 2 + rot * .4, a = P(Math.cos(q) * R * 1.62, 0, Math.sin(q) * R * 1.62), b = P(Math.cos(q) * R * (t % 8 ? 1.67 : 1.74), 0, Math.sin(q) * R * (t % 8 ? 1.67 : 1.74));
+    g.globalAlpha = (t % 8 ? .28 : .6) * dim; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+  M.forEach((m, i) => {
+    const a = i / n * Math.PI * 2 + rot, rx = Math.cos(a), rz = Math.sin(a), tx = -rz, tz = rx, px = rx * R, pz = rz * R;
+    m.pos = [px, pz]; const hh = R * .13 * (m.n === 'BRAIN' ? 1 + LV * .8 : 1) * (m.s === 'active' ? 1 + .1 * Math.sin(T * 6) : 1), top = [], bot = [];
+    for (let k = 0; k < 6; k++) { const q = k / 6 * Math.PI * 2 + Math.PI / 6, u = Math.cos(q) * mr * 1.15, v = Math.sin(q) * mr, x = px + rx * u + tx * v, z = pz + rz * u + tz * v;
+      top.push(P(x, -hh / 2, z)); bot.push(P(x, hh / 2, z)); }
+    const mk = (pts, kind) => ({pts, z: pts.reduce((s, p) => s + p[2], 0) / pts.length, m, kind});
+    faces.push(mk(bot, 'bot'), mk(top, 'top')); for (let k = 0; k < 6; k++) faces.push(mk([top[k], top[(k + 1) % 6], bot[(k + 1) % 6], bot[k]], 'side'));
+    m.c = P(px, 0, pz);
+  });
+  const o = P(0, 0, 0);
+  M.forEach((m, i) => { const b = M[(i + 1) % n], A = P(m.pos[0], 0, m.pos[1]), B = P(b.pos[0], 0, b.pos[1]), mid = P((m.pos[0] + b.pos[0]) / 2, 0, (m.pos[1] + b.pos[1]) / 2);
+    g.strokeStyle = col; g.globalAlpha = .13 * dim; g.lineWidth = 1; g.beginPath(); g.moveTo(o[0], o[1]); g.lineTo(A[0], A[1]); g.stroke();
+    g.globalAlpha = .22 * dim; g.lineWidth = 7 * A[3]; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke();
+    g.globalAlpha = .7 * dim; g.lineWidth = 1; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke();
+    g.fillStyle = col; g.globalAlpha = .75 * dim; g.beginPath(); g.arc(mid[0], mid[1], R * .035 * mid[3], 0, 7); g.fill(); });
+  const orR = R * .2 * o[3] * (1 + LV * .25), cc = locked ? bad : BUSY ? gold : col;
+  g.fillStyle = cc; [[1.7, .06], [1.25, .1], [.85, .2], [.45, .6]].forEach(([k, al]) => { g.globalAlpha = al * dim; g.beginPath(); g.arc(o[0], o[1], orR * k, 0, 7); g.fill(); });
+  g.strokeStyle = cc; g.lineWidth = 1.6; g.globalAlpha = .8 * dim; g.beginPath(); g.arc(o[0], o[1], orR * 1.4, T * 1.3, T * 1.3 + 2.1); g.stroke(); g.beginPath(); g.arc(o[0], o[1], orR * 1.4, T * 1.3 + 3.14, T * 1.3 + 5.2); g.stroke();
+  const nb = QUALITY ? 64 : 32; g.lineWidth = 2;                      // orbit view: audio bars that move with Jarvis's activity
+  for (let i = 0; i < nb; i++) { const a = i / nb * Math.PI * 2, k = (Math.sin(a * 5 + T * 3) + Math.sin(a * 9 - T * 2.1) + 2) / 4, len = 3 + LV * orR * 1.1 * k, r0 = orR * 1.9;
+    g.globalAlpha = (.25 + LV * .65 * k) * dim; g.beginPath(); g.moveTo(o[0] + Math.cos(a) * r0, o[1] + Math.sin(a) * r0); g.lineTo(o[0] + Math.cos(a) * (r0 + len), o[1] + Math.sin(a) * (r0 + len)); g.stroke(); }
+  faces.sort((a, b) => a.z - b.z).forEach(fc => {
+    const st = fc.m.s, base = st === 'alert' ? bad : st === 'idle' ? col : gold, on = st === 'active', pulse = st === 'queued' ? .5 + .5 * Math.sin(T * 4) : 0;
+    g.beginPath(); fc.pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
+    g.globalAlpha = (fc.kind === 'top' ? (on ? .6 : st === 'alert' ? .38 : .2 + pulse * .22) : fc.kind === 'side' ? (on ? .38 : .14 + pulse * .08) : .08) * dim;
+    g.fillStyle = base; if (on && QUALITY > 1) { g.shadowColor = base; g.shadowBlur = 24; } g.fill(); g.shadowBlur = 0;
+    g.globalAlpha = (on ? .95 : .55 + pulse * .4) * dim; g.strokeStyle = base; g.lineWidth = on ? 1.7 : 1; g.stroke();
+  });
+  g.font = '600 11px "Sora",system-ui,sans-serif'; g.lineWidth = 1;
+  M.forEach(m => {
+    const [x, y, , s] = m.c, dx = x - cx, dy = y - cy, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, off = mr * 1.5 * s + 8;
+    const x1 = x + ux * off, y1 = y + uy * off, x2 = x1 + (ux >= 0 ? 18 : -18), c = m.s === 'alert' ? bad : m.s === 'idle' ? col : gold;
+    g.globalAlpha = .7 * dim; g.strokeStyle = c; g.beginPath(); g.moveTo(x + ux * mr * .6 * s, y + uy * mr * .6 * s); g.lineTo(x1, y1); g.lineTo(x2, y1); g.stroke();
+    g.textAlign = ux >= 0 ? 'left' : 'right'; g.fillStyle = c; g.globalAlpha = dim; g.fillText(m.n, x2 + (ux >= 0 ? 4 : -4), y1 - 2);
+    if (W > 440) { g.globalAlpha = .7 * dim; g.font = '11px "Sora",system-ui,sans-serif'; g.fillText(m.d, x2 + (ux >= 0 ? 4 : -4), y1 + 12); g.font = '600 11px "Sora",system-ui,sans-serif'; }
+  });
+  const cl = S ? S.contacts : [];                                       // orbit view: your contacts circle the ring, gold halo = a draft waits for you
+  if (QUALITY > 0 && W >= 500) cl.slice(0, 10).forEach((c, i) => {
+    const a = -rot * .6 + i / Math.max(1, cl.length) * Math.PI * 2, p = P(Math.cos(a) * R * 1.98, 0, Math.sin(a) * R * 1.98), st = statusOf(c.name), pulse = (T * 1.2) % 1;
+    g.globalAlpha = dim; g.fillStyle = st === 'pending' ? gold : st === 'sent' ? cssv('--ok') : col; g.beginPath(); g.arc(p[0], p[1], st ? 4.5 : 3, 0, 7); g.fill();
+    if (st === 'pending' || st === 'approved' || st === 'sending') { g.strokeStyle = st === 'pending' ? gold : col; g.globalAlpha = (.6 - .5 * pulse) * dim; g.lineWidth = 1; g.beginPath(); g.arc(p[0], p[1], 5 + pulse * 10, 0, 7); g.stroke(); }
+    if (W > 440) { g.globalAlpha = .75 * dim; g.fillStyle = col; g.font = '11px "Sora",system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(c.name, p[0], p[1] + (p[1] > cy ? 16 : -9)); }
+  });
+  g.globalAlpha = 1; g.textAlign = 'start';
+}
+let lastBrains = '';
+function renderTele() {
+  if (!S) return;
+  const locked = !!(S.lock_enabled && !S.unlocked), call = CALLS.find(x => !x.ended_at), pend = S.actions.filter(a => a.status === 'pending').length, lp = (S.lessons || []).filter(l => l.status === 'pending').length;
+  const [word, k, sub] = call ? [call.status === 'in-progress' ? 'ON CALL' : 'DIALING', 'call', call.to_name] : locked ? ['LOCKED', 'locked', 'Say the passphrase, ' + S.owner]
+    : LIVE ? [SPEAKING ? 'SPEAKING' : BUSY ? 'THINKING' : 'LISTENING', 'busy', 'Live chat with ' + S.owner] : BUSY ? ['THINKING', 'busy', 'Working on it'] : recent('web_', 25) ? ['BROWSING', 'wait', 'Reading the web'] : pend ? ['AWAITING', 'wait', pend + ' waiting for your approval'] : ['ACTIVE', 'ok', 'Standing by for ' + S.owner];
+  const b = $('#bigStat'); b.textContent = word; b.dataset.k = k; b.style.fontSize = (word.length >= 8 ? 22 : word.length >= 7 ? 25 : 30) + 'px'; $('#bigSub').textContent = sub;
+  $('#teleSub').textContent = S.owner + ' \u00b7 ' + (locked ? 'locked' : S.lock_enabled ? 'verified' : 'open');
+  const vals = [Math.round(LV * 100), S.facts.length, S.web_today || 0, pend], bars = [LV * 100, S.facts.length * 2, (S.web_today || 0) * 5, pend * 25];
+  vals.forEach((v, i) => { $('#gv' + i).textContent = v; $('#gb' + i).style.height = Math.max(2, Math.min(100, bars[i])) + '%'; });
+  const bl = S.brains || [], on = bl.filter(x => x.ready);
+  const html = (on.map(x => `<div class="brow ${x.error ? 'bad' : x.last_used ? 'used' : x.active ? 'first' : ''}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" opacity=".35"/><path d="M12 3a9 9 0 0 1 9 9"/></svg><span>${esc(x.label)}</span><em>${x.error ? 'last try failed' : x.last_used ? 'answered last' : x.active ? 'first in line' : 'ready'}</em></div>`).join('')
+    || '<div class="tnote">No brain connected yet.</div>') + `<div class="tnote">${bl.length - on.length} more can be added in .env (free: Groq, Gemini, Cerebras, OpenRouter, Ollama)</div>`;
+  if (html !== lastBrains) { $('#brainList').innerHTML = html; lastBrains = html; }
+  $('#tcount').textContent = S.facts.length + ' facts \u00b7 ' + S.contacts.length + ' contacts \u00b7 ' + pend + ' outbox \u00b7 ' + lp + ' to learn';
+  const now = new Date(), act = bl.find(x => x.last_used) || bl.find(x => x.active);
+  $('#fClock').textContent = now.toLocaleDateString([], {day: 'numeric', month: 'short', year: 'numeric'}) + '  ' + now.toLocaleTimeString([], {hour12: false}) + '  ' + (S.timezone || '');
+  $('#fMaster').textContent = 'MASTER ' + S.owner.toUpperCase() + ' \u00b7 ' + (locked ? 'LOCKED' : S.lock_enabled ? 'VERIFIED' : 'OPEN');
+  $('#fLink').textContent = 'Brain: ' + (act ? act.label : 'none') + '  \u00b7  Web: ' + (S.preview ? 'preview' : S.web_ready ? 'on' : 'off');
+  { const n = S.actions.filter(a => a.status === 'pending').length + (S.lessons || []).filter(l => l.status === 'pending').length, mb = $('#mbadge'); mb.hidden = !n; mb.textContent = n; }
+}
+
+/* ---------------- Hologram: the place scanner ---------------- */
+const centroid = pts => { let x = 0, z = 0; pts.forEach(p => { x += p[0]; z += p[1]; }); return [x / pts.length, z / pts.length]; };
+const levelNum = lv => { const n = parseInt(String(lv || '0').split(';')[0], 10); return isNaN(n) ? 0 : n; };
+const levelName = l => l === 0 ? 'Ground' : l < 0 ? 'Basement ' + (-l) : 'Level ' + l;
+function placeLevels() { const t = PLACE && PLACE.scene.target; if (!t) return []; const o = []; for (let l = -t.under; l < t.levels; l++) o.push(l); return o; }
+function syncHoloCtl() {
+  const has = !!PLACE, L = placeLevels();
+  $('#holoctl').hidden = !has;
+  document.querySelectorAll('[data-view]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.view === PVIEW)); if (b.dataset.view === 'in') b.disabled = !(has && PLACE.scene.target); });
+  $('#lvlWrap').hidden = !(PVIEW === 'in' && L.length);
+  $('#alts').innerHTML = has && PLACE.alternatives.length > 1 ? 'Other matches: ' + PLACE.alternatives.slice(0, 4).map(a => `<button data-pick="${a.i}"${a.i === PLACE.picked ? ' disabled' : ''}>${esc(a.display.split(',').slice(0, 2).join(','))}</button>`).join('') : '';
+}
+function setupLevels() { const L = placeLevels(), s = $('#lvl'); s.min = 0; s.max = L.length; s.value = 0; PLVL = 0; $('#lvlTxt').textContent = 'All'; }
+function placeScene(col, T, dt) {
+  const sc = PLACE.scene, tg = sc.target, R = sc.radius, cx = W / 2, cy = H / 2 + 24, inside = PVIEW === 'in' && !!tg;
+  const ease = RM ? 1 : 1 - Math.pow(1 - Math.min(1, (Date.now() - LOADED) / 1100), 3);   // the model materialises
+  if (!RM && Date.now() - DRAGGED > 4000) PYAW += (dt || 16) / 1000 * .06;
+  const scale = Math.min(W, H * 1.25) / (R * 2.1) * PZOOM, cY = Math.cos(PYAW), sY = Math.sin(PYAW), cT = Math.cos(PTILT), sT = Math.sin(PTILT);
+  const c0 = tg ? centroid(tg.pts) : [0, 0], gold = cssv('--gold'), ok = cssv('--ok'), bad = cssv('--bad');
+  const rot = (x, z) => { x -= c0[0]; z -= c0[1]; return [x * cY - z * sY, x * sY + z * cY]; };
+  const sp = (xr, zr, y) => [cx + xr * scale, cy - (zr * sT + y * cT) * scale];
+  const pr = (x, y, z) => { const r = rot(x, z), s = sp(r[0], r[1], y); return [s[0], s[1], r[1]]; };
+  const poly = (pts, close = true) => { pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); if (close) g.closePath(); };
+  const labels = [], addLabel = (x, y, text, c, a = 1, al = 'left') => labels.push({x, y, text, c, a, al});
+  g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = 1; g.strokeStyle = col;
+  [.34, .67, 1].forEach((k, i) => { g.globalAlpha = (.24 - i * .06) * ease; g.beginPath(); const pts = []; for (let a = 0; a <= 48; a++) { const q = a / 48 * Math.PI * 2; pts.push(pr(c0[0] + Math.cos(q) * R * k, 0, c0[1] + Math.sin(q) * R * k)); } poly(pts, false); g.stroke(); });
+  if (!RM) { const a = T * 1.1, p0 = pr(c0[0], 0, c0[1]), p1 = pr(c0[0] + Math.cos(a) * R, 0, c0[1] + Math.sin(a) * R); g.globalAlpha = .35 * ease; g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke(); }
+  sc.water.forEach(w => { g.globalAlpha = .22 * ease; g.fillStyle = col; g.beginPath(); poly(w.map(p => pr(p[0], 0, p[1]))); g.fill(); });
+  sc.green.forEach(w => { g.globalAlpha = .16 * ease; g.fillStyle = ok; g.beginPath(); poly(w.map(p => pr(p[0], 0, p[1]))); g.fill(); g.globalAlpha = .4 * ease; g.strokeStyle = ok; g.stroke(); });
+  g.strokeStyle = col; const rw = {motorway: 7, trunk: 6, primary: 5, secondary: 4, tertiary: 3.5};
+  sc.roads.forEach(r => { g.globalAlpha = (inside ? .18 : .42) * ease; g.lineWidth = Math.max(1, (rw[r.c] || 2.2) * scale * .55); g.beginPath(); poly(r.pts.map(p => pr(p[0], 0, p[1])), false); g.stroke(); });
+  g.lineWidth = 1;
+  const prism = (rp, h, c, aSide, aRoof, aLine, glow) => {
+    const bot = rp.map(p => sp(p[0], p[1], 0)), top = rp.map(p => sp(p[0], p[1], h)), n = rp.length; let area = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; area += rp[i][0] * rp[j][1] - rp[j][0] * rp[i][1]; }
+    g.fillStyle = c; g.strokeStyle = c;
+    if (QUALITY > 0 || glow) for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, dx = rp[j][0] - rp[i][0], front = area > 0 ? dx > 0 : dx < 0;
+      if (QUALITY < 2 && !front) continue;                       // lite mode: only the faces you can see
+      g.globalAlpha = aSide * (front ? 1 : .5); g.beginPath(); poly([bot[i], bot[j], top[j], top[i]]); g.fill(); g.globalAlpha = aLine * .5; g.stroke();
+    }
+    if (glow && QUALITY > 1) { g.shadowColor = c; g.shadowBlur = 22; }
+    g.globalAlpha = aRoof; g.beginPath(); poly(top); if (QUALITY > 0 || glow) g.fill(); g.shadowBlur = 0;
+    g.globalAlpha = aLine; g.lineWidth = glow ? 1.8 : 1; g.beginPath(); poly(top); g.stroke(); g.lineWidth = 1;
+  };
+  sc.buildings.map(b => ({b, rp: b.pts.map(p => rot(p[0], p[1])), z: rot(b.c[0], b.c[1])[1]})).sort((a, c) => c.z - a.z).forEach(({b, rp}) => {
+    if (b.t && inside) return;                                   // the target is drawn as exploded floors instead
+    prism(rp, b.h * ease, b.t ? gold : col, b.t ? .34 : inside ? .05 : .13, b.t ? .5 : inside ? .08 : .2, (b.t ? .95 : inside ? .22 : .6) * ease, b.t);
+  });
+  if (inside) {
+    const L = placeLevels(), per = Math.max(3.2, tg.h / Math.max(1, tg.levels)), gap = per * 1.55 * ease, sel = PLVL ? L[PLVL - 1] : null, rp = tg.pts.map(p => rot(p[0], p[1]));
+    g.setLineDash([3, 5]); g.strokeStyle = col; g.globalAlpha = .3 * ease;
+    rp.forEach(p => { const a = sp(p[0], p[1], L[0] * gap), b = sp(p[0], p[1], L[L.length - 1] * gap + .9); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); });
+    g.setLineDash([]);
+    L.forEach(lv => {
+      const y0 = lv * gap, on = sel === null || lv === sel, c = lv === sel ? gold : lv < 0 ? '#9a8cff' : col, top = rp.map(p => sp(p[0], p[1], y0 + .9)), bot = rp.map(p => sp(p[0], p[1], y0));
+      g.fillStyle = c; g.strokeStyle = c; g.globalAlpha = (on ? .1 : .04) * ease; g.beginPath(); poly(bot); g.fill();
+      g.globalAlpha = (lv === sel ? .42 : on ? .2 : .07) * ease; g.beginPath(); poly(top); g.fill();
+      g.globalAlpha = (on ? .95 : .3) * ease; g.lineWidth = lv === sel ? 1.8 : 1; g.beginPath(); poly(top); g.stroke(); g.lineWidth = 1;
+      if (on) {
+        sc.indoor.filter(i => levelNum(i.lv) === lv).forEach(i => { const q = i.pts.map(p => { const r = rot(p[0], p[1]); return sp(r[0], r[1], y0 + .9); }); g.globalAlpha = .26 * ease; g.beginPath(); poly(q); g.fill(); g.globalAlpha = .75 * ease; g.beginPath(); poly(q); g.stroke(); if (i.n && lv === sel) { const m = centroid(q); addLabel(m[0], m[1] + 3, i.n, c, .9, 'center'); } });
+        sc.pois.filter(p => p.in && levelNum(p.lv) === lv).forEach(p => { const r = rot(p.x, p.z), s = sp(r[0], r[1], y0 + 1.3); g.globalAlpha = ease; g.fillStyle = gold; g.beginPath(); g.arc(s[0], s[1], 3.5, 0, 7); g.fill(); addLabel(s[0] + 6, s[1] - 3, p.n || p.c, gold); });
+      }
+      const e = top.reduce((m, p) => p[0] < m[0] ? p : m, top[0]); addLabel(e[0] - 6, e[1], lv === 0 ? 'Ground' : lv < 0 ? 'B' + (-lv) : 'L' + lv, c, on ? 1 : .5, 'right');
+    });
+  } else {
+    const lim = QUALITY > 1 ? 16 : QUALITY ? 9 : 0;
+    sc.pois.filter(p => p.n || p.c === 'transit').slice(0, 40).forEach((p, i) => {
+      const r = rot(p.x, p.z), s0 = sp(r[0], r[1], 0), s1 = sp(r[0], r[1], 14 * ease), c = p.c === 'food' ? gold : p.c === 'transit' ? ok : p.c === 'health' ? bad : col;
+      g.globalAlpha = .75 * ease; g.strokeStyle = c; g.beginPath(); g.moveTo(s0[0], s0[1]); g.lineTo(s1[0], s1[1]); g.stroke(); g.fillStyle = c; g.beginPath(); g.arc(s1[0], s1[1], p.in ? 4 : 3, 0, 7); g.fill();
+      if (i < lim) addLabel(s1[0] + 6, s1[1] + 3, (p.n || 'transit stop').slice(0, 22), c);
+    });
+    if (tg) { const tp = sp(0, 0, (tg.h + 7) * ease); addLabel(tp[0], tp[1], tg.name, gold, 1, 'center'); }
+  }
+  g.font = '600 11px "Sora",system-ui,sans-serif'; const boxes = [], halo = cssv('--bg');
+  labels.forEach(l => {
+    const w = g.measureText(l.text).width, x0 = l.al === 'right' ? l.x - w : l.al === 'center' ? l.x - w / 2 : l.x, b = [x0 - 2, l.y - 11, x0 + w + 2, l.y + 3];
+    if (boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) return; boxes.push(b);
+    g.globalAlpha = l.a * ease; g.lineWidth = 3; g.strokeStyle = halo; g.strokeText(l.text, x0, l.y); g.lineWidth = 1; g.fillStyle = l.c; g.fillText(l.text, x0, l.y);
+  });
+  const ax = W - 40, ay = H - 70, nx = -sY, nz = cY; g.globalAlpha = .8; g.strokeStyle = col; g.fillStyle = col; g.beginPath(); g.arc(ax, ay, 16, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + nx * 14, ay - nz * sT * 14); g.stroke(); g.textAlign = 'center'; g.fillText('N', ax + nx * 24, ay - nz * sT * 24 + 4);
+  g.textAlign = 'left'; g.font = '600 15px "Sora",system-ui,sans-serif'; g.globalAlpha = .95; g.fillText(PLACE.place.name, 16, H - 38);
+  g.font = '11px "Sora",system-ui,sans-serif'; g.globalAlpha = .7;
+  g.fillText((inside ? 'Inside view \u00b7 ' + (PLVL ? levelName(placeLevels()[PLVL - 1]) : 'all levels') : 'Outside view') + ' \u00b7 ' + sc.radius + ' m around', 16, H - 22); g.globalAlpha = 1;
+}
+function scanFx(col, T) {
+  g.strokeStyle = col; g.fillStyle = col; const cx = W / 2, cy = H / 2;
+  for (let i = 0; i < 3; i++) { const k = ((T * .8 + i / 3) % 1); g.globalAlpha = (1 - k) * .6; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy, k * Math.min(W, H) * .42, k * Math.min(W, H) * .42 * .45, 0, 0, 7); g.stroke(); }
+  g.globalAlpha = .9; g.font = '600 13px "Sora",system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('Scanning the area\u2026', cx, cy + Math.min(W, H) * .3); g.textAlign = 'start'; g.globalAlpha = 1; g.lineWidth = 1;
+}
+function holoStage(col, T, dt) {
+  if (PLACE && !SHOWGLOBE) placeScene(col, T, dt); else globe(col, T);
+  if (SCANNING) scanFx(col, T);
+  else if (!PLACE || SHOWGLOBE) { g.globalAlpha = .8; g.fillStyle = col; g.font = '13px "Sora",system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('Search a place above and I will scan it: outside and inside.', W / 2, H - 44); g.textAlign = 'start'; g.globalAlpha = 1; }
+}
+async function searchPlace(q, pick = 0) {
+  q = (q || '').trim(); if (!q) return;
+  SCANNING = true; $('#placeGo').disabled = true; vmsg(null);
+  try { const d = await api('/api/places/search?q=' + encodeURIComponent(q) + '&r=' + encodeURIComponent($('#placeR').value) + '&pick=' + pick); loadPlace(d); loadRecent(); }
+  catch (e) { vmsg(e.message, 'bad'); }
+  finally { SCANNING = false; $('#placeGo').disabled = false; }
+}
+function loadPlace(d, open) {
+  d.scene.buildings.forEach(b => { b.c = centroid(b.pts); });
+  PLACE = d; SHOWGLOBE = false; PVIEW = 'out'; LOADED = Date.now(); SEEN_PLACE = d.id; PYAW = .6; PTILT = .95; PZOOM = 1;
+  setupLevels(); syncHoloCtl();
+  if (open !== false) { setStage('holo'); selectTab('place'); } else renderPane();
+}
+async function maybePlace() {   /* a place Jarvis looked up in conversation appears on the hologram by itself */
+  if (!S || !S.place_id || S.place_id === SEEN_PLACE) { FIRSTLOAD = false; return; }
+  const first = FIRSTLOAD; FIRSTLOAD = false; SEEN_PLACE = S.place_id;
+  try { loadPlace(await api('/api/places/' + S.place_id), !first); } catch (_) {}
+}
+async function loadRecent() { try { RECENT = (await api('/api/places/recent')).places || []; if (TAB === 'place') renderPane(); } catch (_) {} }
+function selectTab(t) { TAB = t; EDITING = null; document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', String(x.dataset.tab === t))); renderPane(); }
+function placeCard() {
+  const rc = RECENT.length ? '<h4>Recent places</h4><div class="chips">' + RECENT.map(r => `<button data-act="recent" data-id="${r.id}">${esc(r.name)}</button>`).join('') + '</div>' : '';
+  if (!PLACE) return '<div class="pl"><p class="note">Open the <b>Hologram</b> view and search a place, or ask Jarvis: &ldquo;Show me &hellip; on the map&rdquo;. You get a 3D model of the area, with what is around it outside and what is known inside.</p>' + rc + '</div>';
+  const i = PLACE.intel, p = PLACE.place, osm = `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=18/${p.lat}/${p.lon}`, ul = a => '<ul>' + a.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+  const alts = PLACE.alternatives.length > 1 ? '<h4>Other matches</h4><div class="chips">' + PLACE.alternatives.map(a => `<button data-act="pick" data-id="${a.i}"${a.i === PLACE.picked ? ' disabled' : ''}>${esc(a.display.split(',').slice(0, 2).join(','))}</button>`).join('') + '</div>' : '';
+  return `<div class="pl"><div class="card pending"><h3>${esc(p.name)}</h3><div class="meta">${esc(p.display)}</div><div class="row"><button class="primary" data-act="research">Research the inside on the web</button><a class="ghost" href="${osm}" target="_blank" rel="noopener noreferrer">Open in OpenStreetMap</a></div></div>
+    <h4>Outside</h4>${ul(i.outside)}<h4>Inside</h4>${ul(i.inside)}<p class="note">${esc(i.notes.join(' '))}</p>${alts}${rc}</div>`;
+}
+const ptrs = new Map(); let pinch0 = 0;
+cv.addEventListener('pointerdown', e => { if (STAGE !== 'holo' || !PLACE || SHOWGLOBE) return; ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY}); DRAGGED = Date.now();
+  if (ptrs.size === 2) { const [p, q] = [...ptrs.values()]; pinch0 = Math.hypot(p.x - q.x, p.y - q.y); } try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+cv.addEventListener('pointermove', e => { const p = ptrs.get(e.pointerId); if (!p) return; DRAGGED = Date.now();
+  if (ptrs.size === 2) { ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY}); const [m, n] = [...ptrs.values()], d = Math.hypot(m.x - n.x, m.y - n.y); if (pinch0) PZOOM = Math.max(.5, Math.min(4, PZOOM * d / pinch0)); pinch0 = d; return; }
+  PYAW += (e.clientX - p.x) * .01; PTILT = Math.max(.3, Math.min(1.35, PTILT + (e.clientY - p.y) * .004)); ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY}); });
+['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, e => { ptrs.delete(e.pointerId); pinch0 = 0; }));
+cv.addEventListener('wheel', e => { if (STAGE !== 'holo' || !PLACE) return; e.preventDefault(); PZOOM = Math.max(.5, Math.min(4, PZOOM * Math.exp(-e.deltaY * .0012))); DRAGGED = Date.now(); }, {passive: false});
+cv.addEventListener('dblclick', () => { PYAW = .6; PTILT = .95; PZOOM = 1; });
+addEventListener('pointermove', e => { if (!RM) { PX = e.clientX / innerWidth * 2 - 1; PY = e.clientY / innerHeight * 2 - 1; } });
+$('#placeForm').addEventListener('submit', e => { e.preventDefault(); searchPlace($('#placeQ').value); });
+$('#alts').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b && PLACE) searchPlace(PLACE.query, +b.dataset.pick); });
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { PVIEW = b.dataset.view; syncHoloCtl(); });
+$('#lvl').addEventListener('input', e => { PLVL = +e.target.value; const L = placeLevels(); $('#lvlTxt').textContent = PLVL ? levelName(L[PLVL - 1]) : 'All'; });
+$('#zoomIn').onclick = () => { PZOOM = Math.min(4, PZOOM * 1.25); }; $('#zoomOut').onclick = () => { PZOOM = Math.max(.5, PZOOM / 1.25); };
+$('#toGlobe').onclick = () => { SHOWGLOBE = !SHOWGLOBE; $('#toGlobe').textContent = SHOWGLOBE ? 'Back to place' : 'Globe'; };
+/* ---------------- voice: one robust path for the Speak button and for live chat ---------------- */
+const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SRC_ERR = {'not-allowed': 'The browser blocked the microphone. Click the padlock next to the address, allow the microphone, then try again.',
+  'service-not-allowed': 'The browser is not allowing speech recognition here.', 'audio-capture': 'No working microphone was found. Plug one in and make it the default input in your computer\u2019s sound settings.',
+  'network': 'The browser\u2019s speech service could not be reached (it needs the internet).', 'no-speech': 'I did not hear anything. Check your microphone is on and not muted.', 'language-not-supported': 'The browser cannot recognise that language.'};
+function vmsg(text, kind, help) {
+  const b = $('#vmsg'); clearTimeout(VT); if (!text) { b.hidden = true; return; }
+  b.className = 'vmsg ' + (kind || ''); b.innerHTML = esc(text) + (help ? ' <button type="button" id="vhelp">Open sound check</button>' : ''); b.hidden = false;
+  const h = $('#vhelp'); if (h) h.onclick = openSound; if (kind === 'note') VT = setTimeout(() => { b.hidden = true; }, 14000);
+}
+const canListen = () => !!(SRC && store.get('jarvis_stt') !== 'server') || !!(S && S.stt_ready);
+const noEngineMsg = () => !SRC ? 'This browser has no built-in speech recognition. Add a free Groq key in Settings and Jarvis will recognise your voice on any browser, or use Chrome or Edge.'
+  : 'Speech recognition is not working here. Add a free Groq key in Settings so Jarvis can recognise your voice itself.';
+function micError(e) {
+  const n = e && e.name;
+  return new Error(n === 'NotAllowedError' || n === 'SecurityError' ? 'The microphone is blocked. Click the padlock next to the address, allow the microphone, then try again.'
+    : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'No microphone was found. Plug one in and make sure it is the default input in your computer\u2019s sound settings.'
+    : n === 'NotReadableError' || n === 'AbortError' ? 'The microphone is busy or not responding. Close other apps that use it (calls, recorders), or unplug it and plug it back in.'
+    : 'The microphone could not start (' + (n || 'unknown error') + ').');
+}
+async function micStream() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+    throw new Error(window.isSecureContext === false ? 'Browsers only allow the microphone on https or on http://localhost. Open Jarvis at http://127.0.0.1:8100 instead.' : 'This browser cannot use a microphone. Try Chrome, Edge or Firefox.');
+  if (VOICE.stream && VOICE.stream.getTracks().some(t => t.readyState === 'live')) return VOICE.stream;
+  const dev = store.get('jarvis_mic'), tries = dev ? [{audio: {deviceId: {exact: dev}}}, {audio: true}] : [{audio: true}];   // plain constraints: old sound systems reject fancy ones
+  let last; for (const c of tries) { try { VOICE.stream = await navigator.mediaDevices.getUserMedia(c); return VOICE.stream; } catch (e) { last = e; } }
+  throw micError(last);
+}
+function audioCtx() { VOICE.ctx = VOICE.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (VOICE.ctx.state === 'suspended') VOICE.ctx.resume(); return VOICE.ctx; }
+function cancelListen() { VOICE.cancel = true; try { VOICE.sr && VOICE.sr.abort(); } catch (_) {} }
+function browserListen() {
+  return new Promise((resolve, reject) => {
+    let done = false, got = '', r; const soft = (m, extra) => Object.assign(new Error(m), extra || {});
+    try { r = new SRC(); } catch (_) { return reject(soft('Speech recognition could not start.', {fallback: true})); }
+    r.lang = navigator.language || 'en-US'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1; VOICE.sr = r;
+    const to = setTimeout(() => { try { r.stop(); } catch (_) {} }, 20000);
+    r.onresult = e => { let txt = ''; for (const x of e.results) txt += x[0].transcript; got = txt; if (LIVE) $('#liveYou').textContent = 'You: ' + txt; };
+    r.onerror = e => { if (done) return; done = true; clearTimeout(to); reject(soft(SRC_ERR[e.error] || 'Speech recognition error: ' + e.error, {fallback: ['network', 'service-not-allowed', 'audio-capture', 'language-not-supported'].includes(e.error), soft: ['no-speech', 'aborted'].includes(e.error)})); };
+    r.onend = () => { clearTimeout(to); if (done) return; done = true; got.trim() ? resolve(got.trim()) : reject(soft('I did not hear anything.', {soft: true})); };
+    try { r.start(); } catch (e) { done = true; clearTimeout(to); reject(soft('Speech recognition could not start.', {fallback: true})); }
+  });
+}
+async function serverListen() {
+  const stream = await micStream(); if (typeof MediaRecorder === 'undefined') throw new Error('This browser cannot record audio. Use Chrome, Edge or Firefox.');
+  const ctx = audioCtx(), src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 1024; src.connect(an);
+  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+  const rec = new MediaRecorder(stream, mime ? {mimeType: mime} : undefined), chunks = [], buf = new Uint8Array(an.fftSize);
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  return await new Promise((resolve, reject) => {
+    let t = 0, floor = 0, speech = 0, silence = 0, heard = false, ended = false, reason = '', iv = 0;
+    const stop = r => { if (ended) return; ended = true; reason = r; clearInterval(iv); try { src.disconnect(); } catch (_) {} try { rec.stop(); } catch (_) {} };
+    rec.onstop = async () => {
+      if (reason === 'cancel') return reject(Object.assign(new Error('Cancelled.'), {soft: true}));
+      if (reason === 'silence') return reject(Object.assign(new Error('I did not hear anything. If you did speak, your microphone level may be too low: open Sound check.'), {soft: true}));
+      try {
+        setLiveStat('Recognising\u2026'); const blob = new Blob(chunks, {type: rec.mimeType || mime || 'audio/webm'});
+        const r = await fetch('/api/transcribe?lang=' + encodeURIComponent(navigator.language || 'en'), {method: 'POST', body: blob, headers: {'Content-Type': blob.type, 'X-Jarvis-Token': TOKEN}});
+        const d = await r.json().catch(() => ({})); if (!r.ok) return reject(new Error(d.detail || 'The speech service failed.'));
+        const text = (d.text || '').trim(); text ? resolve(text) : reject(Object.assign(new Error('I could not make out any words.'), {soft: true}));
+      } catch (e) { reject(new Error('Could not send the recording to Jarvis: ' + e.message)); }
+    };
+    iv = setInterval(() => {
+      an.getByteTimeDomainData(buf); let sum = 0; for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
+      const rms = Math.sqrt(sum / buf.length); VOICE.level = rms; t += 50;
+      if (VOICE.cancel) return stop('cancel');
+      if (t <= 450) { floor = Math.max(floor, rms); return; }                  // learn the room's background noise first
+      if (rms > Math.max(.02, floor * 2.2)) { speech += 50; silence = 0; if (speech >= 150) heard = true; } else silence += 50;
+      if (heard && silence >= 1200) stop('done'); else if (!heard && t > 11000) stop('silence'); else if (t > 28000) stop('done');
+    }, 50);
+    rec.start(250);
+  });
+}
+async function listenOnce() {
+  VOICE.cancel = false; LISTEN = true;
+  try {
+    if (SRC && store.get('jarvis_stt') !== 'server') {
+      try { return await browserListen(); }
+      catch (err) { if (err.fallback && S && S.stt_ready) { store.set('jarvis_stt', 'server'); vmsg('The browser\u2019s own recognition is not working here, so I switched to Jarvis\u2019s server recognition.', 'note'); return await serverListen(); } throw err; }
+    }
+    if (S && S.stt_ready) return await serverListen();
+    throw new Error(noEngineMsg());
+  } finally { LISTEN = false; VOICE.level = 0; }
+}
+let VOICES = [];
+function loadVoices() {
+  if (!('speechSynthesis' in window)) return Promise.resolve([]);
+  return new Promise(res => { const v = speechSynthesis.getVoices(); if (v.length) return res(v); let d = false; const fin = () => { if (!d) { d = true; res(speechSynthesis.getVoices()); } }; speechSynthesis.onvoiceschanged = fin; setTimeout(fin, 1500); });
+}
+function pickVoice(vs) {
+  const lang = (navigator.language || 'en').slice(0, 2).toLowerCase(), same = vs.filter(v => (v.lang || '').toLowerCase().startsWith(lang));
+  return vs.find(v => v.name === store.get('jarvis_voice')) || same.find(v => /natural|online|neural|google/i.test(v.name)) || same[0] || vs[0];
+}
+const sentences = t => { const out = []; (t.match(/[^.!?\n]+[.!?]*\s*/g) || [t]).forEach(s => { while (s.length > 170) { const k = s.lastIndexOf(' ', 170); out.push(s.slice(0, k > 40 ? k : 170)); s = s.slice(k > 40 ? k : 170); } if (s.trim()) out.push(s); }); return out; };
+async function speak(text, force) {
+  if (!(force || VOICE_OUT) || !text) return;
+  if (!('speechSynthesis' in window)) { vmsg('This browser cannot speak. I will show text only.', 'note', true); return; }
+  const vs = await loadVoices(); VOICES = vs;
+  if (!vs.length) { vmsg('This computer has no text-to-speech voice installed, so I can only show text. (Windows: Settings > Time & language > Speech.)', 'note', true); return; }
+  try { speechSynthesis.cancel(); } catch (_) {} SKIPSPEECH = false; SPEAKING = true;
+  const v = pickVoice(vs), keep = setInterval(() => { try { speechSynthesis.pause(); speechSynthesis.resume(); } catch (_) {} }, 10000);   // keeps long speech alive in Chrome
+  try {
+    for (const part of sentences(text)) {
+      if (SKIPSPEECH) break;
+      await new Promise(res => {
+        const u = new SpeechSynthesisUtterance(part); if (v) { u.voice = v; u.lang = v.lang; } u.rate = +(store.get('jarvis_rate') || 1); let started = false;
+        const wd = setTimeout(() => { if (!started) vmsg('No sound came out. Open Sound check to test your speakers.', 'note', true); try { speechSynthesis.cancel(); } catch (_) {} res(); }, 4000 + part.length * 120);
+        u.onstart = () => { started = true; }; u.onend = u.onerror = () => { clearTimeout(wd); res(); };
+        try { speechSynthesis.speak(u); } catch (_) { clearTimeout(wd); res(); }
+      });
+    }
+  } finally { clearInterval(keep); SPEAKING = false; }
+}
+function setLiveStat(t) { $('#liveStat').textContent = t; }
+function stopSpeaking() { SKIPSPEECH = true; try { speechSynthesis.cancel(); } catch (_) {} }
+function stopLive() {
+  if (!LIVE && !LISTEN) return; LIVE = false; cancelListen(); stopSpeaking();
+  try { VOICE.stream && VOICE.stream.getTracks().forEach(t => t.stop()); } catch (_) {} VOICE.stream = null;
+  $('#liveBtn').textContent = 'Start live chat'; $('#liveBtn').classList.remove('live'); setLiveStat('Press start, then just talk.');
+}
+async function startLive() {
+  if (LIVE) return stopLive();
+  if (!canListen()) { vmsg(noEngineMsg(), 'bad', true); return; }
+  LIVE = true; vmsg(null); $('#liveBtn').textContent = 'Stop live chat'; $('#liveBtn').classList.add('live'); $('#liveYou').textContent = ''; $('#liveJ').textContent = '';
+  try { await liveLoop(); } finally { stopLive(); }
+}
+async function liveLoop() {
+  let misses = 0;
+  while (LIVE) {
+    let text;
+    try { setLiveStat('Listening\u2026 speak now'); text = await listenOnce(); misses = 0; }
+    catch (err) { if (!LIVE) return; if (err.soft) { if (++misses >= 3) { setLiveStat('Still here. Say something when you are ready.'); misses = 0; } await sleep(300); continue; } vmsg(err.message, 'bad', true); return; }
+    $('#liveYou').textContent = 'You: ' + text; $('#liveJ').textContent = ''; setLiveStat('Thinking\u2026');
+    const t0 = performance.now(), r = await sendChat(text, true), secs = ((performance.now() - t0) / 1000).toFixed(1);
+    if (!LIVE) return;
+    if (!r) { setLiveStat('I could not get an answer. Listening again\u2026'); await sleep(500); continue; }
+    $('#liveJ').textContent = r.reply; $('#liveLat').textContent = 'Replied in ' + secs + ' s' + (r.brain ? ' \u00b7 ' + r.brain : '');
+    setLiveStat('Speaking\u2026'); await speak(r.reply, true);
+  }
+}
+async function sendChat(t, voice) {
+  addMsg('me', t); $('#send').disabled = true; BUSY = true; setCore(); BUSYIV = setInterval(refresh, 1500);
+  const wait = addMsg('ai', 'Thinking\u2026'); let out = null;
+  try {
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), voice ? 40000 : 130000);
+    const r = await api('/api/chat', {method: 'POST', body: JSON.stringify({message: t, voice: !!voice}), signal: ctl.signal}); clearTimeout(to);
+    reveal(wait, r.reply); if (r.elapsed != null) wait.title = 'Answered in ' + r.elapsed + ' s' + (r.brain ? ' by ' + r.brain : '');
+    if (!voice) speak(r.reply);
+    if (r.pending && r.pending.length) selectTab('outbox'); out = r;
+  } catch (err) { wait.className = 'msg err'; wait.textContent = err.name === 'AbortError' ? 'That took too long. Try again, or ask something shorter.' : err.message; }
+  BUSY = false; clearInterval(BUSYIV); $('#send').disabled = false; await refresh(); return out;
+}
+$('#mic').onclick = async () => {
+  if (LIVE) return stopLive();
+  const b = $('#mic'); if (LISTEN) { cancelListen(); return; }
+  b.classList.add('live'); b.textContent = 'Listening\u2026 (click to stop)'; vmsg(null);
+  try { const text = await listenOnce(); $('#msg').value = text; $('#form').requestSubmit(); }
+  catch (err) { if (err.message !== 'Cancelled.') vmsg(err.message, err.soft ? 'note' : 'bad', !err.soft); }
+  finally { b.classList.remove('live'); b.textContent = 'Speak'; }
+};
+$('#liveBtn').onclick = startLive; $('#liveSkip').onclick = () => { stopSpeaking(); };
+/* ---------------- sound check: finds out exactly what is wrong on an older computer ---------------- */
+function openSound() { $('#ovSound').hidden = false; fillDevices(); }
+async function fillDevices() {
+  const mic = $('#scMic'), vo = $('#scVoice'); mic.innerHTML = '<option value="">Default microphone</option>';
+  try { (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput').forEach(d => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || 'Microphone ' + (mic.options.length); mic.appendChild(o); }); mic.value = store.get('jarvis_mic') || ''; } catch (_) {}
+  const vs = await loadVoices(); vo.innerHTML = vs.length ? '' : '<option>No voices installed</option>';
+  vs.forEach(v => { const o = document.createElement('option'); o.value = v.name; o.textContent = v.name + ' (' + v.lang + ')'; vo.appendChild(o); }); const pv = vs.length ? pickVoice(vs) : null; if (pv) vo.value = pv.name;
+  $('#scRead').checked = VOICE_OUT;
+}
+function scRow(kind, text) { const li = document.createElement('li'); li.className = kind; li.innerHTML = `<i>${kind === 'ok' ? '\u2713' : kind === 'warn' ? '!' : '\u2717'}</i><span>${esc(text)}</span>`; $('#scList').appendChild(li); }
+async function runSoundCheck() {
+  $('#scList').innerHTML = ''; const md = navigator.mediaDevices;
+  scRow(window.isSecureContext === false ? 'bad' : 'ok', window.isSecureContext === false ? 'This page is not secure, so the browser hides the microphone. Open Jarvis at http://127.0.0.1:8100.' : 'Secure page: the browser allows microphones here.');
+  scRow(SRC ? 'ok' : 'warn', SRC ? 'This browser has built-in speech recognition (it needs the internet).' : 'No built-in speech recognition in this browser.');
+  scRow(S && S.stt_ready ? 'ok' : 'warn', S && S.stt_ready ? 'Server recognition is ready (works in any browser).' : 'Server recognition is off. Add a free Groq key in Settings to make voice work everywhere.');
+  const vs = await loadVoices(); scRow(vs.length ? 'ok' : 'bad', vs.length ? vs.length + ' voice(s) available for Jarvis to speak.' : 'No text-to-speech voice is installed on this computer, so Jarvis cannot speak. (Windows: Settings > Time & language > Speech.)');
+  if (!md || !md.getUserMedia) { scRow('bad', 'This browser cannot access a microphone.'); return; }
+  try {
+    const st = await micStream(); await fillDevices(); const n = (await md.enumerateDevices()).filter(d => d.kind === 'audioinput').length; scRow('ok', 'Microphone allowed. ' + n + ' input device(s) found: ' + (st.getAudioTracks()[0].label || 'default') + '.');
+    const ctx = audioCtx(), an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(st).connect(an); const buf = new Uint8Array(an.fftSize); let peak = 0;
+    scRow('warn', 'Say something for 4 seconds\u2026'); const row = $('#scList').lastChild;
+    for (let i = 0; i < 80; i++) { an.getByteTimeDomainData(buf); let s = 0; for (let k = 0; k < buf.length; k++) { const v = (buf[k] - 128) / 128; s += v * v; } const rms = Math.sqrt(s / buf.length); peak = Math.max(peak, rms); $('#scMeter').style.width = Math.min(100, rms * 400) + '%'; await sleep(50); }
+    row.className = peak > .03 ? 'ok' : 'bad'; row.innerHTML = peak > .03 ? '<i>\u2713</i><span>I can hear you (peak level ' + Math.round(peak * 100) + '%).</span>' : '<i>\u2717</i><span>The microphone is silent. Check it is not muted, turn up its volume, and pick the right input in your computer\u2019s sound settings (older Windows: Recording devices > set as default).</span>';
+  } catch (e) { scRow('bad', e.message); }
+}
+async function beep() {
+  try { const ctx = audioCtx(), o = ctx.createOscillator(), gn = ctx.createGain(); o.frequency.value = 523; gn.gain.value = .15; o.connect(gn); gn.connect(ctx.destination); o.start(); await sleep(450); o.stop(); scRow('warn', 'A short beep just played. If you did not hear it, check the speaker volume and output device in your computer\u2019s sound settings.'); } catch (e) { scRow('bad', 'Could not play a sound: ' + e.message); }
+  await speak('Hello Leon, this is Jarvis. Can you hear me?', true);
+}
+$('#btnSound').onclick = openSound; $('#scRun').onclick = runSoundCheck; $('#scBeep').onclick = beep;
+$('#scRec').onclick = async () => { scRow('warn', 'Say a short sentence now\u2026'); const row = $('#scList').lastChild; try { const t = await listenOnce(); row.className = 'ok'; row.innerHTML = '<i>\u2713</i><span>I heard: \u201c' + esc(t) + '\u201d</span>'; } catch (e) { row.className = 'bad'; row.innerHTML = '<i>\u2717</i><span>' + esc(e.message) + '</span>'; } };
+$('#scMic').onchange = e => { store.set('jarvis_mic', e.target.value); try { VOICE.stream && VOICE.stream.getTracks().forEach(t => t.stop()); } catch (_) {} VOICE.stream = null; };
+$('#scVoice').onchange = e => store.set('jarvis_voice', e.target.value);
+$('#scRead').onchange = e => { VOICE_OUT = e.target.checked; store.set('jarvis_readaloud', VOICE_OUT ? '1' : '0'); };
+/* ---------------- settings: paste free keys, save, test ---------------- */
+const BRAIN_OF = {GROQ_API_KEY: 'groq', GEMINI_API_KEY: 'gemini', CEREBRAS_API_KEY: 'cerebras', OPENROUTER_API_KEY: 'openrouter', ANTHROPIC_API_KEY: 'claude', OLLAMA_MODEL: 'ollama', OLLAMA_URL: 'ollama', OLLAMA_API_KEY: 'ollama', CUSTOM_AI_URL: 'custom'};
+async function openSettings() { $('#ovSettings').hidden = false; $('#setBody').innerHTML = '<p class="note">Loading\u2026</p>'; try { renderSettings(await api('/api/settings')); } catch (e) { $('#setBody').innerHTML = '<p class="note">' + esc(e.message) + '</p>'; } }
+function renderSettings(d) {
+  const prev = !!(S && S.preview);
+  $('#setNote').textContent = prev ? 'This preview cannot store keys. In the real Jarvis on your computer, paste your free Groq and Gemini keys here, press Save, then Test.'
+    : 'Paste a key, press Save, then Test. Keys are stored in ' + d.env_file + ' on this computer and are never shown again. Groq and Gemini each take about a minute to sign up for.';
+  $('#setBody').innerHTML = Object.entries(d.keys).map(([k, v]) => `<div class="krow"><div class="khead"><b>${esc(v.label)}</b> <span class="meta">${v.set ? 'set ' + esc(v.hint) : 'not set'}</span>${v.link ? ` <a href="${esc(v.link)}" target="_blank" rel="noopener noreferrer">${v.set ? 'Manage' : 'Get a free key'}</a>` : ''}</div>
+    <div class="kin"><input type="password" autocomplete="off" spellcheck="false" data-key="${k}" placeholder="${k.endsWith('_KEY') ? 'paste key here' : 'value'}"${prev ? ' disabled' : ''}><button data-save="${k}"${prev ? ' disabled' : ''}>Save</button>${BRAIN_OF[k] ? `<button data-test="${BRAIN_OF[k]}">Test</button>` : ''}<span class="res" id="res-${BRAIN_OF[k] || k}"></span></div></div>`).join('')
+    + `<p class="note">Voice input in any browser: ${d.stt_ready ? 'ready (it uses your Groq key).' : 'add a Groq key and Jarvis can recognise your voice in any browser.'}</p>`;
+}
+async function testBrain(name) {
+  const el = $('#res-' + name); if (!el) return; el.className = 'res'; el.textContent = 'Testing\u2026';
+  try { const r = await api('/api/brains/test', {method: 'POST', body: JSON.stringify({name})}); el.className = 'res ' + (r.ok ? '' : 'bad'); el.style.color = r.ok ? cssv('--ok') : cssv('--bad'); el.textContent = r.ok ? '\u2713 answered in ' + r.ms + ' ms (' + r.model + ')' : '\u2717 ' + r.error; }
+  catch (e) { el.style.color = cssv('--bad'); el.textContent = '\u2717 ' + e.message; }
+}
+$('#setBody').addEventListener('click', async e => {
+  const sv = e.target.closest('[data-save]'), ts = e.target.closest('[data-test]');
+  if (ts) return testBrain(ts.dataset.test);
+  if (!sv) return; const k = sv.dataset.save, inp = $('#setBody').querySelector(`[data-key="${k}"]`), v = (inp.value || '').trim(); if (!v) return;
+  try { const d = await api('/api/settings', {method: 'POST', body: JSON.stringify({values: {[k]: v}})}); renderSettings(d); await refresh(); if (BRAIN_OF[k]) testBrain(BRAIN_OF[k]); }
+  catch (err) { const el = $('#res-' + (BRAIN_OF[k] || k)); if (el) { el.style.color = cssv('--bad'); el.textContent = '\u2717 ' + err.message; } }
+});
+$('#btnSettings').onclick = openSettings; $('#ai').onclick = openSettings;
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { b.closest('.overlay').hidden = true; if (b.closest('#ovSound')) { try { VOICE.stream && VOICE.stream.getTracks().forEach(t => t.stop()); } catch (_) {} VOICE.stream = null; } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { document.querySelectorAll('.overlay').forEach(o => { o.hidden = true; }); if (LIVE) stopLive(); } });
+/* ---------------- phone: two screens with a bottom switch ---------------- */
+function setPane(p) { document.body.dataset.pane = p; document.querySelectorAll('.mnav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.pane === p))); if (p === 'stage') setTimeout(fit, 30); }
+document.querySelectorAll('.mnav button').forEach(b => b.onclick = () => setPane(b.dataset.pane));
+$('#toIntel').onclick = () => { setPane('work'); selectTab('place'); };
+/* ---------------- stages and the main loop ---------------- */
+function setStage(s) {
+  if (s !== 'live' && (LIVE || LISTEN)) stopLive();
+  STAGE = s; document.body.dataset.stage = s;
+  document.querySelectorAll('.stages button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.stage === s)));
+  $('#holobar').hidden = s !== 'holo'; $('#livebar').hidden = s !== 'live'; fit();
+}
+document.querySelectorAll('.stages button').forEach(b => b.onclick = () => setStage(b.dataset.stage));
+function frame(ms) {
+  const dt = Math.min(100, ms - (LASTF || ms)); LASTF = ms;
+  if (dt > 0) { FT = FT * .92 + dt * .08; QUALITY = FT > 42 ? 0 : FT > 26 ? 1 : 2; }          // old computer? it simplifies itself
+  if (QUALITY === 0 && STAGE === 'holo' && ms - LASTDRAW < 45) { requestAnimationFrame(frame); return; } LASTDRAW = ms;
+  const T = ms / 1000, col = getComputedStyle($('#core')).color, t = target();
+  LV += RM ? t - LV : (t - LV) * .08; g.clearRect(0, 0, W, H);
+  (STAGE === 'holo' ? holoStage : STAGE === 'live' ? wave : ring)(col, T, dt);
+  if (!RM) requestAnimationFrame(frame);
+}
+new ResizeObserver(fit).observe(cv); setStage('command'); if (!RM) requestAnimationFrame(frame);
+loadRecent(); if (!store.get('jarvis_setup_seen')) { store.set('jarvis_setup_seen', '1'); setTimeout(() => { if (S && !S.ai_ready && !S.preview) openSettings(); }, 1200); }
+refresh(); pollCalls(); setInterval(refresh, 8000);
+</script>
+</body>
+</html>

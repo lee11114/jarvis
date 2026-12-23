@@ -1,0 +1,4 @@
+# Gives Jarvis its own window instead of a browser tab. Installed best-effort by
+# run.sh / run.bat: if it fails here (no GTK/Qt available to build or install),
+# Jarvis still works, just opening in your browser instead.
+pywebview>=5,<6

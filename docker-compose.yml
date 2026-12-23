@@ -1,0 +1,15 @@
+services:
+  jarvis:
+    build: .
+    env_file: .env
+    environment:
+      JARVIS_HOST: 0.0.0.0
+      JARVIS_DATA_DIR: /data
+      JARVIS_NO_BROWSER: "1"
+    ports:
+      - "8100:8100"
+    volumes:
+      - jarvis-data:/data
+    restart: unless-stopped
+volumes:
+  jarvis-data:
